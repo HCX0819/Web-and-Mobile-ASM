@@ -1,0 +1,13 @@
+@model string
+@{
+    string css = Model switch
+    {
+        "Active" or "Confirmed" or "Paid" or "Resolved" or "Completed" or "Available" or "CheckedIn" or "Open" or "Approved" => "success",
+        "Pending" or "PendingApproval" or "PendingPayment" or "Requested" or "New" or "Unpaid" or "Registered" => "warning",
+        "Assigned" or "InProgress" or "CheckedOut" => "info",
+        "Overdue" or "Rejected" or "NoShow" or "Inactive" or "UnderMaintenance" or "Hidden" or "Emergency" => "danger",
+        "Refunded" => "primary",
+        _ => "secondary"
+    };
+}
+<span class="badge rounded-pill status-badge text-bg-@css">@StatusFlow.Label(Model)</span>

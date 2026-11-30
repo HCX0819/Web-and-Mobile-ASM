@@ -1,0 +1,67 @@
+@model UserVM
+@{
+    bool isNew = Model.UserId == 0;
+    ViewData["Title"] = isNew ? "New user" : "Edit user";
+}
+<div class="page-head"><div><h1>@ViewData["Title"]</h1><p>Staff (admin, technician, guard) have no unit. Residents are linked to a unit as owner or tenant.</p></div></div>
+<div class="card" style="max-width:760px">
+    <div class="card-body">
+        <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.UserId)" method="post" novalidate>
+            <input type="hidden" asp-for="UserId" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Phone" class="form-label"></label>
+                    <input asp-for="Phone" class="form-control" placeholder="012-3456789" />
+                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Role" class="form-label"></label>
+                    <select asp-for="Role" class="form-select" asp-items="new SelectList(Roles.All)" id="roleSelect"></select>
+                    <span asp-validation-for="Role" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Status" class="form-label"></label>
+                    <select asp-for="Status" class="form-select" asp-items="new SelectList(Lists.UserStatuses)"></select>
+                    <span asp-validation-for="Status" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6 resident-only">
+                    <label asp-for="UnitId" class="form-label"></label>
+                    <select asp-for="UnitId" class="form-select" asp-items="ViewBag.Units"><option value="">-- Select unit --</option></select>
+                    <span asp-validation-for="UnitId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6 resident-only">
+                    <label asp-for="ResidentType" class="form-label"></label>
+                    <select asp-for="ResidentType" class="form-select" asp-items="new SelectList(Lists.ResidentTypes)"><option value="">-- Select --</option></select>
+                    <span asp-validation-for="ResidentType" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Password" class="form-label">@(isNew ? "Initial password" : "Reset password (optional)")</label>
+                    <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-primary">@(isNew ? "Create user" : "Save changes")</button>
+                <a asp-action="Index" class="btn btn-light">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function toggleResident() { $('.resident-only').toggle($('#roleSelect').val() === 'Resident'); }
+        $('#roleSelect').on('change', toggleResident); toggleResident();
+    </script>
+}

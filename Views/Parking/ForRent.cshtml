@@ -1,0 +1,35 @@
+@model List<ParkingLot>
+@{ ViewData["Title"] = "Lots for rent"; }
+<a asp-action="Mine" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Parking</a>
+<div class="page-head"><div><h1>Lots offered for rent</h1><p>Rent a spare lot from a neighbour by the month.</p></div></div>
+<form method="get" class="filter-bar row g-2" data-autosubmit>
+    <div class="col-md-4">
+        <select name="zone" class="form-select"><option value="">All zones</option>
+            @foreach (string z in ViewBag.Zones) { <option selected="@(ViewBag.Zone == z)">@z</option> }
+        </select>
+    </div>
+    <div class="col-md-4"><input name="maxPrice" type="number" min="1" step="1" value="@ViewBag.MaxPrice" class="form-control" placeholder="Max price per month (RM)" /></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+</form>
+<div class="row g-3">
+    @foreach (var p in Model)
+    {
+        <div class="col-sm-6 col-xl-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div class="h4 mb-0">@p.Zone-@p.LotNo</div>
+                        <div class="text-end"><div class="h5 text-primary mb-0">RM @p.MonthlyPrice?.ToString("N2")</div><small class="text-muted">per month</small></div>
+                    </div>
+                    <small class="text-muted">Zone @p.Zone</small>
+                    @if (p.Rentals.Count > 0)
+                    {
+                        <div class="small mt-2"><i class="bi bi-calendar-x text-warning"></i> Taken: @string.Join(", ", p.Rentals.OrderBy(r => r.StartDate).Select(r => $"{r.StartDate:dd MMM} - {r.EndDate:dd MMM}"))</div>
+                    }
+                    <a asp-action="Rent" asp-route-id="@p.ParkingLotId" class="btn btn-sm btn-primary w-100 mt-3">Request to rent</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+@if (Model.Count == 0) { <div class="empty-state"><i class="bi bi-p-square"></i>No lots match your search.</div> }

@@ -1,0 +1,39 @@
+@model List<OverdueUnitVM>
+@{ ViewData["Title"] = "Overdue invoices"; }
+<a asp-action="Index" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Invoices</a>
+<div class="page-head">
+    <div><h1>Overdue by unit</h1><p>Invoices not paid by their due date are flagged Overdue automatically.</p></div>
+    <div class="stat danger" style="height:auto"><div class="icon"><i class="bi bi-exclamation-triangle"></i></div><div><div class="value">RM @Model.Sum(m => m.Total).ToString("N2")</div><div class="label">@Model.Sum(m => m.Count) overdue invoice(s)</div></div></div>
+</div>
+<div class="accordion" id="overdue">
+    @for (int n = 0; n < Model.Count; n++)
+    {
+        var u = Model[n];
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#u@(n)">
+                    <div class="d-flex w-100 justify-content-between me-3">
+                        <span><strong>@u.UnitNo</strong> <span class="text-muted ms-2">@(u.Owner ?? "No owner")</span></span>
+                        <span>@u.Count invoice(s) &middot; oldest due @u.OldestDue.ToString("dd MMM yyyy") &middot; <strong class="text-danger">RM @u.Total.ToString("N2")</strong></span>
+                    </div>
+                </button>
+            </h2>
+            <div id="u@(n)" class="accordion-collapse collapse" data-bs-parent="#overdue">
+                <div class="accordion-body p-0">
+                    <table class="table mb-0">
+                        @foreach (var i in u.Invoices)
+                        {
+                            <tr>
+                                <td><a asp-action="Details" asp-route-id="@i.InvoiceId">@i.InvoiceNo</a></td>
+                                <td>@i.Type</td>
+                                <td>Due @i.DueDate.ToString("dd MMM yyyy")</td>
+                                <td class="text-end">RM @i.Amount.ToString("N2")</td>
+                            </tr>
+                        }
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+@if (Model.Count == 0) { <div class="empty-state"><i class="bi bi-emoji-smile"></i>No overdue invoices.</div> }

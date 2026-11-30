@@ -1,0 +1,27 @@
+@model List<VisitorPass>
+@{ ViewData["Title"] = "Currently inside"; }
+@Html.AntiForgeryToken()
+<div class="page-head">
+    <div><h1>Visitors currently inside</h1><p>@Model.Count visitor(s) checked in and not yet checked out.</p></div>
+    <a asp-action="Index" class="btn btn-primary"><i class="bi bi-qr-code-scan"></i> Scanner</a>
+</div>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Visitor</th><th>Vehicle</th><th>Unit</th><th>Host</th><th>Checked in</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+            @foreach (var v in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@v.VisitorName</td>
+                    <td>@(v.VehiclePlate ?? "-")</td>
+                    <td>@v.User.Unit?.UnitNo</td>
+                    <td>@v.User.Name</td>
+                    <td>@v.CheckInTime?.ToString("dd MMM, h:mm tt")</td>
+                    <td class="text-end"><button class="btn btn-sm btn-warning gate-act" data-action="CheckOut" data-id="@v.VisitorPassId">Check out</button></td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="6"><div class="empty-state"><i class="bi bi-door-open"></i>Nobody is inside right now.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_GateScript" />

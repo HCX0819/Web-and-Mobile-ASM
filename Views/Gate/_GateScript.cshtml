@@ -1,0 +1,12 @@
+@* Check-in / check-out buttons on the Expected and Inside lists. *@
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const token = $('input[name="__RequestVerificationToken"]').val();
+        $(document).on('click', '.gate-act', function () {
+            const btn = $(this).prop('disabled', true);
+            $.ajax({ url: '/Gate/' + btn.data('action') + '/' + btn.data('id'), method: 'POST', headers: { RequestVerificationToken: token } })
+                .done(res => { window.showToast(res.ok ? 'Done' : 'Not allowed', res.message); setTimeout(() => location.reload(), 900); })
+                .fail(() => { window.showToast('Error', 'The request failed.'); btn.prop('disabled', false); });
+        });
+    });
+</script>

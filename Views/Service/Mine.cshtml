@@ -1,0 +1,28 @@
+@model PagedList<ServiceRequest>
+@{ ViewData["Title"] = "My service requests"; }
+<a asp-action="Catalog" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Services</a>
+<div class="page-head">
+    <div><h1>My service requests</h1></div>
+    <a asp-action="Catalog" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New request</a>
+</div>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>No.</th><th>Service</th><th>Preferred</th><th>Technician</th><th>Fee</th><th>Status</th></tr></thead>
+        <tbody id="rows">
+            @foreach (var r in Model.Items)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@r.ServiceRequestId">S@(r.ServiceRequestId.ToString("D5"))</a></td>
+                    <td class="fw-semibold">@r.Service.Name</td>
+                    <td class="text-nowrap">@r.PreferredDate.ToString("dd MMM yyyy") @r.PreferredTime.ToString("h:mm tt")</td>
+                    <td>@(r.Technician?.Name ?? "-")</td>
+                    <td>@(r.Service.Fee > 0 ? "RM " + r.Service.Fee.ToString("N2") : "Free")</td>
+                    <td><partial name="_StatusBadge" model="r.Status" /></td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="6"><div class="empty-state"><i class="bi bi-wrench"></i>No service requests yet.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />
+@section Scripts { <script>document.addEventListener('cc:notify', () => $('#rows').load(location.href + ' #rows > *'));</script> }

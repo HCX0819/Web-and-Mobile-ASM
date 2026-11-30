@@ -1,0 +1,41 @@
+@model PagedList<Announcement>
+@{ ViewData["Title"] = "Announcements"; var now = DateTime.Now; }
+<div class="page-head">
+    <div><h1>Manage announcements</h1><p>Publish now or schedule for later. Residents see an announcement from its publish time.</p></div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New announcement</a>
+</div>
+<form method="get" class="filter-bar row g-2" data-autosubmit>
+    <div class="col-md-6"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search title or content" /></div>
+    <div class="col-md-3">
+        <select name="category" class="form-select">
+            <option value="">All categories</option>
+            @foreach (var c in Lists.AnnouncementCategories) { <option selected="@(ViewBag.Category == c)">@c</option> }
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+</form>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Title</th><th>Category</th><th>Publish at</th><th>State</th><th>Author</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+            @foreach (var a in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold"><a asp-action="Details" asp-route-id="@a.AnnouncementId">@a.Title</a></td>
+                    <td><partial name="_StatusBadge" model="a.Category" /></td>
+                    <td>@a.PublishAt.ToString("dd MMM yyyy, h:mm tt")</td>
+                    <td>@if (a.PublishAt > now) { <span class="badge text-bg-warning"><i class="bi bi-clock"></i> Scheduled</span> } else { <span class="badge text-bg-success">Published</span> }</td>
+                    <td>@a.Author.Name</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Edit" asp-route-id="@a.AnnouncementId" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i></a>
+                        <form asp-action="Delete" asp-route-id="@a.AnnouncementId" method="post" class="d-inline" data-confirm="Delete this announcement?">
+                            <button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="6"><div class="empty-state"><i class="bi bi-megaphone"></i>No announcements found.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />

@@ -1,0 +1,82 @@
+@model Booking
+@{
+    ViewData["Title"] = "Booking B" + Model.BookingId.ToString("D5");
+    bool admin = User.IsInRole(Roles.Admin);
+    var invoice = Model.Invoices.OrderByDescending(i => i.IssuedAt).FirstOrDefault();
+    bool started = BookingService.StartOf(Model) <= DateTime.Now;
+}
+<a asp-action="@(admin ? "Admin" : "Mine")" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Back to bookings</a>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Booking B@(Model.BookingId.ToString("D5"))</span>
+                <partial name="_StatusBadge" model="Model.Status" />
+            </div>
+            <div class="card-body">
+                <dl class="dl-grid">
+                    <dt>Facility</dt><dd>@Model.Facility.Name</dd>
+                    <dt>Date</dt><dd>@Model.Date.ToString("dddd, dd MMM yyyy")</dd>
+                    <dt>Time</dt><dd>@Model.StartTime.ToString("h:mm tt") - @Model.EndTime.ToString("h:mm tt")</dd>
+                    <dt>Fee</dt><dd>@(Model.Facility.Fee > 0 ? "RM " + Model.Facility.Fee.ToString("N2") : "Free")</dd>
+                    @if (admin)
+                    {
+                        <dt>Resident</dt><dd>@Model.User.Name (@Model.User.Unit?.UnitNo)</dd>
+                    }
+                    @if (Model.RejectReason != null)
+                    {
+                        <dt>Reject reason</dt><dd class="text-danger">@Model.RejectReason</dd>
+                    }
+                    @if (invoice != null)
+                    {
+                        <dt>Invoice</dt>
+                        <dd><a asp-controller="Billing" asp-action="Details" asp-route-id="@invoice.InvoiceId">@invoice.InvoiceNo</a> <partial name="_StatusBadge" model="invoice.Status" /></dd>
+                    }
+                </dl>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    @if (!admin && Model.Status == BookingStatus.PendingPayment && invoice != null && InvoiceStatus.Outstanding.Contains(invoice.Status))
+                    {
+                        <a asp-controller="Billing" asp-action="Pay" asp-route-id="@invoice.InvoiceId" class="btn btn-primary"><i class="bi bi-credit-card"></i> Pay RM @invoice.Amount.ToString("N2")</a>
+                    }
+                    @if (!admin && BookingService.CanCancel(Model))
+                    {
+                        <form asp-action="Cancel" asp-route-id="@Model.BookingId" method="post" data-confirm="Cancel this booking?">
+                            <button class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Cancel booking</button>
+                        </form>
+                    }
+                    else if (!admin && Model.Status is BookingStatus.Confirmed or BookingStatus.PendingPayment or BookingStatus.PendingApproval)
+                    {
+                        <small class="text-muted align-self-center">Cancellation closed 24 hours before the start time.</small>
+                    }
+                    @if (admin && Model.Status == BookingStatus.PendingApproval)
+                    {
+                        <form asp-action="Approve" asp-route-id="@Model.BookingId" method="post"><button class="btn btn-primary"><i class="bi bi-check-lg"></i> Approve</button></form>
+                        <form asp-action="Reject" method="post" class="d-flex gap-2">
+                            <input type="hidden" name="Id" value="@Model.BookingId" />
+                            <input name="Reason" class="form-control" placeholder="Reason for rejection" maxlength="200" required />
+                            <button class="btn btn-outline-danger">Reject</button>
+                        </form>
+                    }
+                    @if (admin && Model.Status == BookingStatus.Confirmed && started)
+                    {
+                        <form asp-action="Mark" asp-route-id="@Model.BookingId" asp-route-status="Completed" method="post"><button class="btn btn-outline-success"><i class="bi bi-check2-all"></i> Mark completed</button></form>
+                        <form asp-action="Mark" asp-route-id="@Model.BookingId" asp-route-status="NoShow" method="post" data-confirm="Mark as no-show? The fee is forfeited."><button class="btn btn-outline-danger"><i class="bi bi-person-x"></i> No-show</button></form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    @if (ViewBag.Qr is string qrImg)
+    {
+        <div class="col-lg-5">
+            <div class="card text-center">
+                <div class="card-header">E-pass</div>
+                <div class="card-body">
+                    <img src="@qrImg" alt="Booking QR code" style="width:200px;height:200px" />
+                    <p class="text-muted small mt-2">Show this QR code at the facility.</p>
+                    <a asp-action="EPass" asp-route-id="@Model.BookingId" class="btn btn-outline-primary"><i class="bi bi-file-earmark-pdf"></i> Download PDF</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

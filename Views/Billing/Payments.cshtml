@@ -1,0 +1,39 @@
+@model PagedList<Payment>
+@{ ViewData["Title"] = "Payments"; PaymentFilterVM f = ViewBag.Filter; decimal total = ViewBag.Total; }
+<a asp-action="Index" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Invoices</a>
+<div class="page-head">
+    <div><h1>Payment history</h1><p>Total for the filter: <strong>RM @total.ToString("N2")</strong></p></div>
+</div>
+<form method="get" class="filter-bar row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label">Search</label><input name="Search" value="@f.Search" class="form-control" placeholder="Receipt, invoice or unit" /></div>
+    <div class="col-md-2"><label class="form-label">From</label><input type="date" name="From" value="@f.From?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-md-2"><label class="form-label">To</label><input type="date" name="To" value="@f.To?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-md-3">
+        <label class="form-label">Method</label>
+        <select name="Method" class="form-select"><option value="">All</option><option selected="@(f.Method == "Online")">Online</option><option selected="@(f.Method == "Offline")">Offline</option></select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Filter</button></div>
+</form>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Receipt</th><th>Invoice</th><th>Unit</th><th>Payer</th><th>Type</th><th>Paid on</th><th>Method</th><th class="text-end">Amount</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var p in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold">@p.ReceiptNo</td>
+                    <td><a asp-action="Details" asp-route-id="@p.InvoiceId">@p.Invoice.InvoiceNo</a></td>
+                    <td>@p.Invoice.Unit.UnitNo</td>
+                    <td>@(p.Invoice.Payer?.Name ?? "-")</td>
+                    <td>@p.Invoice.Type</td>
+                    <td>@p.PaidAt.ToString("dd MMM yyyy, h:mm tt")</td>
+                    <td>@p.Method</td>
+                    <td class="text-end">RM @p.Amount.ToString("N2")</td>
+                    <td class="text-end"><a asp-action="ReceiptPdf" asp-route-id="@p.PaymentId" class="btn btn-sm btn-light"><i class="bi bi-file-earmark-pdf"></i></a></td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="9"><div class="empty-state"><i class="bi bi-cash-stack"></i>No payments found.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />

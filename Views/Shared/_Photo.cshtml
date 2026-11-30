@@ -1,0 +1,10 @@
+@* Usage: <partial name="_Photo" model='("facilities", fileName, "bi-image")' /> *@
+@model (string Folder, string? FileName, string Icon)
+@if (!string.IsNullOrEmpty(Model.FileName))
+{
+    <img src="~/uploads/@Model.Folder/@Model.FileName" class="photo" alt="Photo" loading="lazy" />
+}
+else
+{
+    <div class="photo-placeholder @(Model.Folder == "posts" ? "alt" : "")"><i class="bi @Model.Icon"></i></div>
+}

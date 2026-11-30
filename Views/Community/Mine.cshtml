@@ -1,0 +1,39 @@
+@model PagedList<CommunityPost>
+@{ ViewData["Title"] = "My posts"; }
+<a asp-action="Index" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Community board</a>
+<div class="page-head">
+    <div><h1>My posts</h1></div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New post</a>
+</div>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Title</th><th>Type</th><th>Price</th><th>Comments</th><th>Posted</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+            @foreach (var p in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold"><a asp-action="Details" asp-route-id="@p.CommunityPostId">@p.Title</a></td>
+                    <td>@p.Type</td>
+                    <td>@(p.Price != null ? "RM " + p.Price.Value.ToString("N2") : "-")</td>
+                    <td>@p.Comments.Count</td>
+                    <td>@p.CreatedAt.ToString("dd MMM yyyy")</td>
+                    <td><partial name="_StatusBadge" model="p.Status" /></td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Edit" asp-route-id="@p.CommunityPostId" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i></a>
+                        @if (p.Status != "Hidden")
+                        {
+                            <form asp-action="Close" asp-route-id="@p.CommunityPostId" method="post" class="d-inline">
+                                <button class="btn btn-sm btn-light" title="@(p.Status == "Open" ? "Mark closed" : "Reopen")"><i class="bi @(p.Status == "Open" ? "bi-check2-square" : "bi-arrow-counterclockwise")"></i></button>
+                            </form>
+                        }
+                        <form asp-action="Delete" asp-route-id="@p.CommunityPostId" method="post" class="d-inline" data-confirm="Delete this post?">
+                            <button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="7"><div class="empty-state"><i class="bi bi-shop"></i>You have not posted anything yet.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />

@@ -1,0 +1,58 @@
+@model PagedList<ParkingLot>
+@{ ViewData["Title"] = "Parking"; var today = DateOnly.FromDateTime(DateTime.Now); }
+<div class="page-head">
+    <div><h1>Parking lots</h1><p>Add lots, assign them to units and take them out of use for maintenance.</p></div>
+    <div class="d-flex gap-2">
+        <a asp-action="Map" class="btn btn-outline-primary"><i class="bi bi-map"></i> Parking map</a>
+        <a asp-action="Rentals" class="btn btn-outline-primary"><i class="bi bi-key"></i> Rentals</a>
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New lot</a>
+    </div>
+</div>
+<form method="get" class="filter-bar row g-2" data-autosubmit>
+    <div class="col-md-2"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Lot no." /></div>
+    <div class="col-md-2">
+        <select name="zone" class="form-select"><option value="">All zones</option>
+            @foreach (string z in ViewBag.Zones) { <option selected="@(ViewBag.Zone == z)">@z</option> }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="type" class="form-select"><option value="">All types</option>
+            @foreach (var t in Lists.ParkingTypes) { <option selected="@(ViewBag.Type == t)">@t</option> }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="status" class="form-select"><option value="">All statuses</option>
+            @foreach (var s in Lists.ParkingStatuses) { <option value="@s" selected="@(ViewBag.Status == s)">@StatusFlow.Label(s)</option> }
+        </select>
+    </div>
+    <div class="col-md-2"><select name="unitId" class="form-select" asp-items="ViewBag.Units"><option value="">All units</option></select></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+</form>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Lot</th><th>Zone</th><th>Type</th><th>Assigned unit</th><th>For rent</th><th>Current renter</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+            @foreach (var p in Model.Items)
+            {
+                var active = p.Rentals.FirstOrDefault(r => r.Status == RentalStatus.Active);
+                <tr>
+                    <td class="fw-semibold">@p.LotNo</td>
+                    <td>@p.Zone</td>
+                    <td>@p.Type</td>
+                    <td>@(p.Unit?.UnitNo ?? "-")</td>
+                    <td>@(p.IsForRent ? "RM " + p.MonthlyPrice?.ToString("N2") + "/month" : "-")</td>
+                    <td>@(active != null ? $"{active.Renter.Name} until {active.EndDate:dd MMM}" : "-")</td>
+                    <td><partial name="_StatusBadge" model="p.Status" /></td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Edit" asp-route-id="@p.ParkingLotId" class="btn btn-sm btn-light" title="Edit or assign"><i class="bi bi-pencil"></i></a>
+                        <form asp-action="Delete" asp-route-id="@p.ParkingLotId" method="post" class="d-inline" data-confirm="Remove lot @p.Zone-@p.LotNo?">
+                            <button class="btn btn-sm btn-light text-danger" title="Remove"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="8"><div class="empty-state"><i class="bi bi-p-square"></i>No lots found.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />

@@ -1,0 +1,84 @@
+@model PagedList<Booking>
+@{
+    ViewData["Title"] = "Bookings";
+    string returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var now = DateTime.Now;
+}
+<div class="page-head">
+    <div><h1>All bookings</h1><p>Approve requests, and mark finished bookings as completed or no-show.</p></div>
+    @if (ViewBag.PendingCount > 0)
+    {
+        <a asp-action="Admin" asp-route-status="PendingApproval" class="btn btn-warning"><i class="bi bi-hourglass-split"></i> @ViewBag.PendingCount waiting for approval</a>
+    }
+</div>
+<form method="get" class="filter-bar row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label">Facility</label><select name="facilityId" class="form-select" asp-items="ViewBag.Facilities"><option value="">All facilities</option></select></div>
+    <div class="col-md-2">
+        <label class="form-label">Status</label>
+        <select name="status" class="form-select">
+            <option value="">All</option>
+            @foreach (var s in BookingStatus.All) { <option value="@s" selected="@(ViewBag.Status == s)">@StatusFlow.Label(s)</option> }
+        </select>
+    </div>
+    <div class="col-md-2"><label class="form-label">From</label><input type="date" name="from" value="@(((DateOnly?)ViewBag.From)?.ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-md-2"><label class="form-label">To</label><input type="date" name="to" value="@(((DateOnly?)ViewBag.To)?.ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-md-2"><label class="form-label">Resident / unit</label><input name="resident" value="@ViewBag.Resident" class="form-control" /></div>
+    <div class="col-md-1"><button class="btn btn-primary w-100"><i class="bi bi-search"></i></button></div>
+</form>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>No.</th><th>Facility</th><th>Date</th><th>Time</th><th>Resident</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+            @foreach (var b in Model.Items)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@b.BookingId">B@(b.BookingId.ToString("D5"))</a></td>
+                    <td class="fw-semibold">@b.Facility.Name</td>
+                    <td class="text-nowrap">@b.Date.ToString("dd MMM yyyy")</td>
+                    <td class="text-nowrap">@b.StartTime.ToString("h:mm tt") - @b.EndTime.ToString("h:mm tt")</td>
+                    <td>@b.User.Name <small class="text-muted">@b.User.Unit?.UnitNo</small></td>
+                    <td><partial name="_StatusBadge" model="b.Status" /></td>
+                    <td class="text-end text-nowrap">
+                        @if (b.Status == BookingStatus.PendingApproval)
+                        {
+                            <form asp-action="Approve" asp-route-id="@b.BookingId" asp-route-returnUrl="@returnUrl" method="post" class="d-inline">
+                                <button class="btn btn-sm btn-primary">Approve</button>
+                            </form>
+                            <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectModal" data-id="@b.BookingId">Reject</button>
+                        }
+                        @if (b.Status == BookingStatus.Confirmed && BookingService.StartOf(b) <= now)
+                        {
+                            <form asp-action="Mark" asp-route-id="@b.BookingId" asp-route-status="Completed" asp-route-returnUrl="@returnUrl" method="post" class="d-inline">
+                                <button class="btn btn-sm btn-outline-success" title="Completed"><i class="bi bi-check2-all"></i></button>
+                            </form>
+                            <form asp-action="Mark" asp-route-id="@b.BookingId" asp-route-status="NoShow" asp-route-returnUrl="@returnUrl" method="post" class="d-inline" data-confirm="Mark as no-show?">
+                                <button class="btn btn-sm btn-outline-danger" title="No-show"><i class="bi bi-person-x"></i></button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="7"><div class="empty-state"><i class="bi bi-calendar"></i>No bookings match the filters.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />
+
+<div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="Reject" asp-route-returnUrl="@returnUrl" method="post" class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Reject booking</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <input type="hidden" name="Id" id="rejectId" />
+                <label class="form-label" for="rejectReason">Reason</label>
+                <textarea name="Reason" id="rejectReason" class="form-control" maxlength="200" required rows="3"></textarea>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger">Reject booking</button></div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        document.getElementById('rejectModal').addEventListener('show.bs.modal', e => document.getElementById('rejectId').value = e.relatedTarget.dataset.id);
+    </script>
+}

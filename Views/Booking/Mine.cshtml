@@ -1,0 +1,30 @@
+@model PagedList<Booking>
+@{ ViewData["Title"] = "My bookings"; string tab = ViewBag.Tab; }
+<div class="page-head">
+    <div><h1>My bookings</h1><p>Upcoming and past facility bookings.</p></div>
+    <a asp-controller="Facility" asp-action="Index" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> New booking</a>
+</div>
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(tab != "past" ? "active" : "")" asp-action="Mine" asp-route-tab="upcoming">Upcoming</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "past" ? "active" : "")" asp-action="Mine" asp-route-tab="past">Past &amp; cancelled</a></li>
+</ul>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Facility</th><th>Date</th><th>Time</th><th>Fee</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var b in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold">@b.Facility.Name</td>
+                    <td>@b.Date.ToString("ddd, dd MMM yyyy")</td>
+                    <td class="text-nowrap">@b.StartTime.ToString("h:mm tt") - @b.EndTime.ToString("h:mm tt")</td>
+                    <td>@(b.Facility.Fee > 0 ? "RM " + b.Facility.Fee.ToString("N2") : "Free")</td>
+                    <td><partial name="_StatusBadge" model="b.Status" /></td>
+                    <td class="text-end"><a asp-action="Details" asp-route-id="@b.BookingId" class="btn btn-sm btn-light">View</a></td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="6"><div class="empty-state"><i class="bi bi-calendar"></i>No bookings here.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />

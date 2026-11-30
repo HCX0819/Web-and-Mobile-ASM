@@ -1,0 +1,76 @@
+@model ImportResultVM
+@{ ViewData["Title"] = "Batch import"; }
+<div class="page-head">
+    <div><h1>Batch import units and residents</h1><p>Upload a CSV or text file. Every row is checked with the same rules as the unit and user forms.</p></div>
+    <a asp-action="ImportTemplate" class="btn btn-outline-primary"><i class="bi bi-download"></i> Download template</a>
+</div>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Import" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                    <label class="form-label" for="file">File (.csv or .txt, up to 1 MB)</label>
+                    <input type="file" name="file" id="file" class="form-control" accept=".csv,.txt" required />
+                    <button class="btn btn-primary mt-3"><i class="bi bi-upload"></i> Import</button>
+                </form>
+            </div>
+        </div>
+        <div class="card mt-3">
+            <div class="card-header">File format</div>
+            <div class="card-body small">
+                <p>First line is the header. Columns can be separated by commas, tabs or pipes:</p>
+                <code>@string.Join(", ", ImportService.Columns)</code>
+                <ul class="mt-2 mb-0">
+                    <li>New units get a registration code automatically.</li>
+                    <li>Leave the resident columns empty to create only the unit.</li>
+                    <li>Resident type is Owner or Tenant (default Tenant). A unit can have one owner.</li>
+                    <li>Each imported resident receives an email to set their password.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        @if (Model.Rows.Count > 0)
+        {
+            int failed = Model.Rows.Count(r => !r.Ok);
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Result for @Model.FileName</span>
+                    @if (Model.ErrorReportKey != null)
+                    {
+                        <a asp-action="ImportErrors" asp-route-key="@Model.ErrorReportKey" class="btn btn-sm btn-outline-danger"><i class="bi bi-file-earmark-excel"></i> Error report</a>
+                    }
+                </div>
+                <div class="card-body">
+                    <div class="d-flex gap-4 mb-3">
+                        <div><div class="h4 mb-0">@Model.UnitsCreated</div><small class="text-muted">units created</small></div>
+                        <div><div class="h4 mb-0">@Model.ResidentsCreated</div><small class="text-muted">residents created</small></div>
+                        <div><div class="h4 mb-0 @(failed > 0 ? "text-danger" : "")">@failed</div><small class="text-muted">rows rejected</small></div>
+                    </div>
+                    <div class="table-responsive" style="max-height:480px">
+                        <table class="table table-sm">
+                            <thead><tr><th>Line</th><th>Result</th></tr></thead>
+                            <tbody>
+                                @foreach (var r in Model.Rows)
+                                {
+                                    <tr class="@(r.Ok ? "" : "table-danger")">
+                                        <td>@r.Line</td>
+                                        <td>
+                                            @if (r.Ok) { <i class="bi bi-check-circle text-success"></i> @r.Summary }
+                                            else
+                                            {
+                                                <code class="small d-block text-muted">@r.Raw</code>
+                                                @foreach (var e in r.Errors) { <div class="small text-danger">@e</div> }
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

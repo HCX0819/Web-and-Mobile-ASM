@@ -1,0 +1,40 @@
+@model VisitorPass
+@{ ViewData["Title"] = "Visitor pass"; bool admin = User.IsInRole(Roles.Admin); }
+<a asp-action="@(admin ? "Log" : "Mine")" class="d-inline-block mb-3 no-print"><i class="bi bi-arrow-left"></i> Back</a>
+<div class="card mx-auto text-center" style="max-width:420px">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-buildings"></i> CondoCare visitor pass</span>
+        <partial name="_StatusBadge" model="Model.Status" />
+    </div>
+    <div class="card-body">
+        @if (Model.Status == VisitorStatus.Registered || Model.Status == VisitorStatus.CheckedIn)
+        {
+            <img src="@ViewBag.Qr" alt="Visitor QR code" style="width:240px;height:240px" />
+        }
+        else
+        {
+            <div class="empty-state py-4"><i class="bi bi-qr-code"></i>This pass can no longer be used.</div>
+        }
+        <h1 class="h4 mt-2">@Model.VisitorName</h1>
+        <dl class="dl-grid text-start mt-3">
+            <dt>Visit date</dt><dd>@Model.VisitDate.ToString("dddd, dd MMM yyyy")</dd>
+            <dt>Vehicle</dt><dd>@(Model.VehiclePlate ?? "-")</dd>
+            <dt>Host</dt><dd>@Model.User.Name, unit @Model.User.Unit?.UnitNo</dd>
+            @if (Model.CheckInTime != null) { <dt>Checked in</dt><dd>@Model.CheckInTime.Value.ToString("dd MMM, h:mm tt")</dd> }
+            @if (Model.CheckOutTime != null) { <dt>Checked out</dt><dd>@Model.CheckOutTime.Value.ToString("dd MMM, h:mm tt")</dd> }
+        </dl>
+    </div>
+    @if (!admin)
+    {
+        <div class="card-footer d-flex gap-2 justify-content-center no-print">
+            @if (Model.Status == VisitorStatus.Registered)
+            {
+                <a asp-action="QrImage" asp-route-id="@Model.VisitorPassId" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i> Download QR</a>
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+                <form asp-action="Cancel" asp-route-id="@Model.VisitorPassId" method="post" data-confirm="Cancel this visitor pass?">
+                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-circle"></i> Cancel pass</button>
+                </form>
+            }
+        </div>
+    }
+</div>

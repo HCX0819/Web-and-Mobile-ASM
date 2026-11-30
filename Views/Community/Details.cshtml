@@ -1,0 +1,97 @@
+@model PostDetailsVM
+@{
+    var p = Model.Post;
+    ViewData["Title"] = p.Title;
+    bool admin = User.IsInRole(Roles.Admin);
+    bool owner = p.UserId == User.GetUserId();
+}
+<a asp-action="@(admin ? "Manage" : "Index")" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Community board</a>
+@if (p.Status == "Hidden")
+{
+    <div class="alert alert-warning"><i class="bi bi-eye-slash"></i> This post is hidden by the management office and is not visible to other residents.</div>
+}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card overflow-hidden">
+            <partial name="_Photo" model='("posts", p.PhotoFileName, "bi-image")' />
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <span class="badge text-bg-@(p.Type == "Sell" ? "primary" : p.Type == "Giveaway" ? "success" : "info")">@p.Type</span>
+                    <partial name="_StatusBadge" model="p.Status" />
+                </div>
+                <h1 class="h4 mt-2">@p.Title</h1>
+                @if (p.Price != null) { <div class="h5 text-primary">RM @p.Price.Value.ToString("N2")</div> }
+                <p class="text-muted small">Posted by @p.User.Name (@p.User.Unit?.UnitNo) on @p.CreatedAt.ToString("dd MMM yyyy, h:mm tt")</p>
+                <p style="white-space:pre-line">@p.Description</p>
+                <div class="d-flex flex-wrap gap-2">
+                    @if (owner && !admin)
+                    {
+                        <a asp-action="Edit" asp-route-id="@p.CommunityPostId" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a>
+                        @if (p.Status != "Hidden")
+                        {
+                            <form asp-action="Close" asp-route-id="@p.CommunityPostId" method="post"><button class="btn btn-sm btn-outline-success"><i class="bi bi-check2-square"></i> @(p.Status == "Open" ? "Mark as closed" : "Reopen")</button></form>
+                        }
+                    }
+                    else if (!admin)
+                    {
+                        <a asp-controller="Message" asp-action="Chat" asp-route-id="@p.UserId" class="btn btn-sm btn-primary"><i class="bi bi-chat-dots"></i> Message @p.User.Name</a>
+                    }
+                    @if (owner || admin)
+                    {
+                        <form asp-action="Delete" asp-route-id="@p.CommunityPostId" method="post" data-confirm="Delete this post?"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Delete</button></form>
+                    }
+                    @if (admin)
+                    {
+                        <form asp-action="Hide" asp-route-id="@p.CommunityPostId" method="post"><button class="btn btn-sm btn-outline-warning"><i class="bi bi-eye-slash"></i> @(p.Status == "Hidden" ? "Unhide" : "Hide")</button></form>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-3" id="comments">
+            <div class="card-header">Comments (@p.Comments.Count)</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var c in p.Comments.OrderBy(c => c.CreatedAt))
+                {
+                    <li class="list-group-item d-flex gap-2">
+                        <span class="avatar flex-shrink-0">@c.User.Name[0]</span>
+                        <div class="flex-grow-1">
+                            <div class="small"><strong>@c.User.Name</strong> <span class="text-muted">@c.CreatedAt.ToString("dd MMM, h:mm tt")</span></div>
+                            <div style="white-space:pre-line">@c.Text</div>
+                        </div>
+                        @if (admin || c.UserId == User.GetUserId())
+                        {
+                            <form asp-action="DeleteComment" asp-route-id="@c.CommunityCommentId" method="post" data-confirm="Delete this comment?">
+                                <button class="btn btn-sm btn-light text-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                            </form>
+                        }
+                    </li>
+                }
+                @if (p.Comments.Count == 0) { <li class="list-group-item text-muted small">No comments yet.</li> }
+            </ul>
+            @if (!admin)
+            {
+                <div class="card-body border-top">
+                    @if (p.Status == "Open")
+                    {
+                        <form asp-action="Comment" method="post" novalidate>
+                            <input type="hidden" asp-for="Comment.CommunityPostId" name="CommunityPostId" />
+                            <div class="d-flex gap-2">
+                                <input asp-for="Comment.Text" name="Text" class="form-control" placeholder="Write a comment..." maxlength="300" />
+                                <button class="btn btn-primary">Post</button>
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                        <small class="text-muted">Comments are closed for this post.</small>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

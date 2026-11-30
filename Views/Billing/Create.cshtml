@@ -1,0 +1,34 @@
+@model InvoiceVM
+@{ ViewData["Title"] = "One-off charge"; }
+<a asp-action="Index" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Invoices</a>
+<div class="page-head"><div><h1>Issue a one-off charge</h1><p>For example a key card replacement or a renovation deposit.</p></div></div>
+<div class="card" style="max-width:560px">
+    <div class="card-body">
+        <form asp-action="Create" method="post" novalidate>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="UnitId" class="form-label"></label>
+                    <select asp-for="UnitId" class="form-select" asp-items="ViewBag.Units"><option value="">-- Select --</option></select>
+                    <span asp-validation-for="UnitId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Type" class="form-label"></label>
+                    <select asp-for="Type" class="form-select"><option>Other</option><option>Maintenance</option></select>
+                    <span asp-validation-for="Type" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Amount" class="form-label"></label>
+                    <input asp-for="Amount" type="number" step="0.01" min="0.01" max="10000" class="form-control" />
+                    <span asp-validation-for="Amount" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="DueDate" class="form-label"></label>
+                    <input asp-for="DueDate" type="date" class="form-control" />
+                    <span asp-validation-for="DueDate" class="text-danger small"></span>
+                </div>
+            </div>
+            <button class="btn btn-primary mt-4"><i class="bi bi-receipt"></i> Issue invoice</button>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

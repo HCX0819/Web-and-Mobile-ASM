@@ -1,0 +1,33 @@
+@model PagedList<ParkingRental>
+@{ ViewData["Title"] = "Parking rentals"; }
+<a asp-action="Index" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Parking lots</a>
+<div class="page-head"><div><h1>All parking rentals</h1></div></div>
+<form method="get" class="filter-bar row g-2" data-autosubmit>
+    <div class="col-md-6"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search renter or lot" /></div>
+    <div class="col-md-4">
+        <select name="status" class="form-select"><option value="">All statuses</option>
+            @foreach (var s in RentalStatus.All) { <option selected="@(ViewBag.Status == s)">@s</option> }
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+</form>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Lot</th><th>Owner unit</th><th>Renter</th><th>Period</th><th>Monthly price</th><th>Status</th></tr></thead>
+        <tbody>
+            @foreach (var r in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold">@r.ParkingLot.Zone-@r.ParkingLot.LotNo</td>
+                    <td>@r.ParkingLot.Unit?.UnitNo</td>
+                    <td>@r.Renter.Name <small class="text-muted">@r.Renter.Unit?.UnitNo</small></td>
+                    <td class="text-nowrap">@r.StartDate.ToString("dd MMM yyyy") - @r.EndDate.ToString("dd MMM yyyy")</td>
+                    <td>@(r.ParkingLot.MonthlyPrice != null ? "RM " + r.ParkingLot.MonthlyPrice.Value.ToString("N2") : "-")</td>
+                    <td><partial name="_StatusBadge" model="r.Status" /></td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="6"><div class="empty-state"><i class="bi bi-key"></i>No rentals found.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />

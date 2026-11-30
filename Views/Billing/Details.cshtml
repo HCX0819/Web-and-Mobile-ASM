@@ -1,0 +1,70 @@
+@model Invoice
+@{
+    ViewData["Title"] = "Invoice " + Model.InvoiceNo;
+    bool admin = User.IsInRole(Roles.Admin);
+    bool outstanding = InvoiceStatus.Outstanding.Contains(Model.Status);
+}
+<a asp-action="@(admin ? "Index" : "Mine")" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Invoices</a>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>@Model.InvoiceNo</span>
+                <partial name="_StatusBadge" model="Model.Status" />
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-end mb-4">
+                    <div><small class="text-muted">Amount</small><div class="display-6 fw-bold">RM @Model.Amount.ToString("N2")</div></div>
+                    <div class="text-end"><small class="text-muted">Due date</small><div class="fw-semibold @(Model.Status == InvoiceStatus.Overdue ? "text-danger" : "")">@Model.DueDate.ToString("dd MMM yyyy")</div></div>
+                </div>
+                <dl class="dl-grid">
+                    <dt>Description</dt><dd>@InvoiceService.Describe(Model)</dd>
+                    <dt>Type</dt><dd>@Model.Type</dd>
+                    <dt>Unit</dt><dd>@Model.Unit.UnitNo</dd>
+                    <dt>Bill to</dt><dd>@(Model.Payer?.Name ?? "Unit owner")</dd>
+                    <dt>Issued</dt><dd>@Model.IssuedAt.ToString("dd MMM yyyy, h:mm tt")</dd>
+                    @if (Model.BookingId != null)
+                    {
+                        <dt>Booking</dt><dd><a asp-controller="Booking" asp-action="Details" asp-route-id="@Model.BookingId">B@(Model.BookingId.Value.ToString("D5"))</a> <partial name="_StatusBadge" model="Model.Booking!.Status" /></dd>
+                    }
+                    @if (Model.ServiceRequestId != null)
+                    {
+                        <dt>Service request</dt><dd><a asp-controller="Service" asp-action="Details" asp-route-id="@Model.ServiceRequestId">S@(Model.ServiceRequestId.Value.ToString("D5"))</a></dd>
+                    }
+                    @if (Model.ParkingRental != null)
+                    {
+                        <dt>Parking rental</dt><dd>Lot @Model.ParkingRental.ParkingLot.Zone-@Model.ParkingRental.ParkingLot.LotNo <partial name="_StatusBadge" model="Model.ParkingRental.Status" /></dd>
+                    }
+                </dl>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    @if (!admin && outstanding) { <a asp-action="Pay" asp-route-id="@Model.InvoiceId" class="btn btn-primary"><i class="bi bi-credit-card"></i> Pay now</a> }
+                    <a asp-action="InvoicePdf" asp-route-id="@Model.InvoiceId" class="btn btn-outline-primary"><i class="bi bi-file-earmark-pdf"></i> Invoice PDF</a>
+                    @if (admin && outstanding)
+                    {
+                        <form asp-action="RecordOffline" asp-route-id="@Model.InvoiceId" method="post" data-confirm="Record an offline payment of RM @Model.Amount.ToString("N2")?"><button class="btn btn-outline-success"><i class="bi bi-cash"></i> Record offline payment</button></form>
+                        <form asp-action="Cancel" asp-route-id="@Model.InvoiceId" method="post" data-confirm="Cancel this invoice?"><button class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Cancel invoice</button></form>
+                    }
+                    @if (admin && Model.Status == InvoiceStatus.Paid)
+                    {
+                        <form asp-action="Refund" asp-route-id="@Model.InvoiceId" method="post" data-confirm="Mark this invoice as refunded?"><button class="btn btn-outline-primary"><i class="bi bi-arrow-counterclockwise"></i> Mark refunded</button></form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header">Payments</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var p in Model.Payments)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div><strong>@p.ReceiptNo</strong><br /><small class="text-muted">@p.PaidAt.ToString("dd MMM yyyy, h:mm tt") &middot; @p.Method</small></div>
+                        <div class="text-end">RM @p.Amount.ToString("N2")<br /><a asp-action="ReceiptPdf" asp-route-id="@p.PaymentId" class="small"><i class="bi bi-download"></i> Receipt</a></div>
+                    </li>
+                }
+                @if (Model.Payments.Count == 0) { <li class="list-group-item text-muted">No payments yet.</li> }
+            </ul>
+        </div>
+    </div>
+</div>

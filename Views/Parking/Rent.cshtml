@@ -1,0 +1,62 @@
+@model RentPageVM
+@{
+    ViewData["Title"] = "Rent a lot";
+    var lot = Model.Lot;
+    var today = DateOnly.FromDateTime(DateTime.Now);
+}
+<a asp-action="ForRent" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Lots for rent</a>
+<div class="page-head"><div><h1>Rent lot @lot.Zone-@lot.LotNo</h1><p>RM @lot.MonthlyPrice?.ToString("N2") per month. The price is charged for each started 30-day period.</p></div></div>
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Rent" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                    <input type="hidden" asp-for="Form.ParkingLotId" name="ParkingLotId" />
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="StartDate">Start date</label>
+                            <input asp-for="Form.StartDate" name="StartDate" id="StartDate" type="date" class="form-control" min="@today.ToString("yyyy-MM-dd")" />
+                            @Html.ValidationMessage("StartDate", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="EndDate">End date</label>
+                            <input asp-for="Form.EndDate" name="EndDate" id="EndDate" type="date" class="form-control" />
+                            @Html.ValidationMessage("EndDate", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+                    <div class="bg-light rounded p-3 mt-3" id="estimate"></div>
+                    <button class="btn btn-primary mt-3"><i class="bi bi-send"></i> Send request</button>
+                    <small class="text-muted d-block mt-2">The owner approves the request, then you receive an invoice. The rental becomes active when it is paid.</small>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Periods already taken</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var r in Model.Booked)
+                {
+                    <li class="list-group-item">@r.StartDate.ToString("dd MMM yyyy") - @r.EndDate.ToString("dd MMM yyyy") <partial name="_StatusBadge" model="r.Status" /></li>
+                }
+                @if (Model.Booked.Count == 0) { <li class="list-group-item text-muted">The lot is free for any period.</li> }
+            </ul>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const price = @((lot.MonthlyPrice ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        function estimate() {
+            const s = new Date($('#StartDate').val()), e = new Date($('#EndDate').val());
+            if (isNaN(s) || isNaN(e) || e <= s) { $('#estimate').text('Choose a start and end date to see the price.'); return; }
+            const days = Math.round((e - s) / 86400000) + 1, months = Math.max(1, Math.ceil(days / 30));
+            $('#estimate').html('');
+            $('#estimate').append(document.createTextNode(`${days} days = ${months} month(s) x RM ${price.toFixed(2)} = `))
+                .append($('<strong></strong>').text('RM ' + (months * price).toFixed(2)));
+        }
+        $('#StartDate, #EndDate').on('change', estimate); estimate();
+    </script>
+}

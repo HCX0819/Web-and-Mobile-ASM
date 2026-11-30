@@ -1,0 +1,62 @@
+@* Sidebar navigation by role (PRD Section 8.2). *@
+@{
+    string controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string Active(string c, params string[] actions) =>
+        controller == c && (actions.Length == 0 || actions.Contains(action)) ? "active" : "";
+}
+<ul class="nav flex-column side-nav">
+    @if (User.IsInRole(Roles.Admin))
+    {
+        <li class="nav-heading">Overview</li>
+        <li><a class="nav-link @Active("Report", "Dashboard")" asp-controller="Report" asp-action="Dashboard"><i class="bi bi-speedometer2"></i>Dashboard</a></li>
+        <li><a class="nav-link @Active("Report", "Bookings", "Complaints", "Parking", "Payments")" asp-controller="Report" asp-action="Bookings"><i class="bi bi-bar-chart-line"></i>Reports</a></li>
+        <li class="nav-heading">People</li>
+        <li><a class="nav-link @Active("User", "Index", "Create", "Edit", "Import")" asp-controller="User" asp-action="Index"><i class="bi bi-people"></i>Residents &amp; Staff</a></li>
+        <li><a class="nav-link @Active("User", "Pending")" asp-controller="User" asp-action="Pending"><i class="bi bi-person-check"></i>Pending Approvals</a></li>
+        <li><a class="nav-link @Active("Unit")" asp-controller="Unit" asp-action="Index"><i class="bi bi-building"></i>Units</a></li>
+        <li><a class="nav-link @Active("Announcement")" asp-controller="Announcement" asp-action="Manage"><i class="bi bi-megaphone"></i>Announcements</a></li>
+        <li><a class="nav-link @Active("Message")" asp-controller="Message" asp-action="Index"><i class="bi bi-chat-dots"></i>Messages</a></li>
+        <li class="nav-heading">Facilities</li>
+        <li><a class="nav-link @Active("Facility")" asp-controller="Facility" asp-action="Manage"><i class="bi bi-grid-3x3-gap"></i>Facilities</a></li>
+        <li><a class="nav-link @Active("Booking")" asp-controller="Booking" asp-action="Admin"><i class="bi bi-calendar-check"></i>Bookings</a></li>
+        <li><a class="nav-link @Active("Community")" asp-controller="Community" asp-action="Manage"><i class="bi bi-shop"></i>Community Board</a></li>
+        <li class="nav-heading">Operations</li>
+        <li><a class="nav-link @Active("Complaint")" asp-controller="Complaint" asp-action="Admin"><i class="bi bi-tools"></i>Complaints</a></li>
+        <li><a class="nav-link @Active("Service")" asp-controller="Service" asp-action="Requests"><i class="bi bi-wrench-adjustable"></i>Services</a></li>
+        <li><a class="nav-link @Active("Parking")" asp-controller="Parking" asp-action="Index"><i class="bi bi-p-square"></i>Parking</a></li>
+        <li><a class="nav-link @Active("Visitor")" asp-controller="Visitor" asp-action="Log"><i class="bi bi-person-badge"></i>Visitors</a></li>
+        <li><a class="nav-link @Active("Billing")" asp-controller="Billing" asp-action="Index"><i class="bi bi-receipt"></i>Billing</a></li>
+    }
+    else if (User.IsInRole(Roles.Resident))
+    {
+        <li><a class="nav-link @Active("Home", "Index")" asp-controller="Home" asp-action="Index"><i class="bi bi-house"></i>Home</a></li>
+        <li><a class="nav-link @Active("Announcement")" asp-controller="Announcement" asp-action="Index"><i class="bi bi-megaphone"></i>Announcements</a></li>
+        <li><a class="nav-link @Active("Message")" asp-controller="Message" asp-action="Index"><i class="bi bi-chat-dots"></i>Messages</a></li>
+        <li class="nav-heading">Facilities</li>
+        <li><a class="nav-link @Active("Facility")" asp-controller="Facility" asp-action="Index"><i class="bi bi-grid-3x3-gap"></i>Facilities</a></li>
+        <li><a class="nav-link @Active("Booking")" asp-controller="Booking" asp-action="Mine"><i class="bi bi-calendar-check"></i>My Bookings</a></li>
+        <li><a class="nav-link @Active("Community")" asp-controller="Community" asp-action="Index"><i class="bi bi-shop"></i>Community</a></li>
+        <li class="nav-heading">Requests</li>
+        <li><a class="nav-link @Active("Complaint")" asp-controller="Complaint" asp-action="Mine"><i class="bi bi-tools"></i>Complaints</a></li>
+        <li><a class="nav-link @Active("Service")" asp-controller="Service" asp-action="Catalog"><i class="bi bi-wrench-adjustable"></i>Services</a></li>
+        <li><a class="nav-link @Active("Parking")" asp-controller="Parking" asp-action="Mine"><i class="bi bi-p-square"></i>Parking</a></li>
+        <li><a class="nav-link @Active("Visitor")" asp-controller="Visitor" asp-action="Mine"><i class="bi bi-person-badge"></i>Visitors</a></li>
+        <li><a class="nav-link @Active("Billing")" asp-controller="Billing" asp-action="Mine"><i class="bi bi-receipt"></i>Invoices</a></li>
+    }
+    else if (User.IsInRole(Roles.Technician))
+    {
+        <li><a class="nav-link @Active("Work")" asp-controller="Work" asp-action="Index"><i class="bi bi-clipboard-check"></i>My Work</a></li>
+        <li><a class="nav-link @Active("Announcement")" asp-controller="Announcement" asp-action="Index"><i class="bi bi-megaphone"></i>Announcements</a></li>
+    }
+    else if (User.IsInRole(Roles.Guard))
+    {
+        <li><a class="nav-link @Active("Gate", "Index")" asp-controller="Gate" asp-action="Index"><i class="bi bi-qr-code-scan"></i>Gate Scanner</a></li>
+        <li><a class="nav-link @Active("Gate", "Expected")" asp-controller="Gate" asp-action="Expected"><i class="bi bi-calendar-day"></i>Expected Today</a></li>
+        <li><a class="nav-link @Active("Gate", "Inside")" asp-controller="Gate" asp-action="Inside"><i class="bi bi-door-open"></i>Currently Inside</a></li>
+        <li><a class="nav-link @Active("Announcement")" asp-controller="Announcement" asp-action="Index"><i class="bi bi-megaphone"></i>Announcements</a></li>
+    }
+    <li class="nav-heading">Account</li>
+    <li><a class="nav-link @Active("Account", "Profile")" asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i>Profile</a></li>
+    <li><a class="nav-link @Active("Account", "ChangePassword")" asp-controller="Account" asp-action="ChangePassword"><i class="bi bi-key"></i>Change Password</a></li>
+</ul>

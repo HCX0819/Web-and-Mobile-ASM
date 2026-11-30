@@ -1,0 +1,25 @@
+@{ ViewData["Title"] = "Welcome"; }
+<section class="hero mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="badge bg-light text-dark mb-3">Resident portal</span>
+            <h1 class="fw-bold">One place for everything in your condominium.</h1>
+            <p class="lead mt-3">Book facilities, report issues, register visitors, rent parking and pay your bills online, without WhatsApp groups or paper forms.</p>
+            <div class="d-flex gap-2 mt-4">
+                <a asp-controller="Account" asp-action="Login" class="btn btn-light btn-lg">Log in</a>
+                <a asp-controller="Account" asp-action="Register" class="btn btn-outline-light btn-lg">Register</a>
+            </div>
+        </div>
+        <div class="col-lg-5 d-none d-lg-block text-center">
+            <i class="bi bi-buildings" style="font-size:9rem;color:#5eead4"></i>
+        </div>
+    </div>
+</section>
+<div class="row g-3">
+    <div class="col-md-4"><div class="feature-tile"><i class="bi bi-calendar-check"></i><h5 class="mt-2">Facility booking</h5><p class="text-muted mb-0">See free slots live and book the court, BBQ pit or function hall in seconds.</p></div></div>
+    <div class="col-md-4"><div class="feature-tile"><i class="bi bi-tools"></i><h5 class="mt-2">Complaints &amp; services</h5><p class="text-muted mb-0">Report a leak with a photo and follow every step until it is fixed.</p></div></div>
+    <div class="col-md-4"><div class="feature-tile"><i class="bi bi-qr-code"></i><h5 class="mt-2">Visitor QR passes</h5><p class="text-muted mb-0">Pre-register guests and they check in at the gate with a QR code.</p></div></div>
+    <div class="col-md-4"><div class="feature-tile"><i class="bi bi-p-square"></i><h5 class="mt-2">Parking rental</h5><p class="text-muted mb-0">Offer your spare lot for rent or rent one from a neighbour.</p></div></div>
+    <div class="col-md-4"><div class="feature-tile"><i class="bi bi-credit-card"></i><h5 class="mt-2">Online payment</h5><p class="text-muted mb-0">Pay maintenance fees and charges online and get receipts by email.</p></div></div>
+    <div class="col-md-4"><div class="feature-tile"><i class="bi bi-chat-dots"></i><h5 class="mt-2">Community</h5><p class="text-muted mb-0">Chat with the office and neighbours, and buy, sell or give away items.</p></div></div>
+</div>

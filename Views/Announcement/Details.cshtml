@@ -1,0 +1,12 @@
+@model Announcement
+@{ ViewData["Title"] = Model.Title; }
+<a asp-action="@(User.IsInRole(Roles.Admin) ? "Manage" : "Index")" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Back to announcements</a>
+<div class="card" style="max-width:820px">
+    <div class="card-body p-4">
+        <partial name="_StatusBadge" model="Model.Category" />
+        <h1 class="h3 mt-2">@Model.Title</h1>
+        <p class="text-muted small"><i class="bi bi-clock"></i> @Model.PublishAt.ToString("dddd, dd MMM yyyy, h:mm tt") &middot; @Model.Author.Name</p>
+        <hr />
+        <div style="white-space:pre-line">@Model.Content</div>
+    </div>
+</div>

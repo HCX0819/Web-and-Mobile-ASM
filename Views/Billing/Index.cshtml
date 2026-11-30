@@ -1,0 +1,48 @@
+@model PagedList<Invoice>
+@{ ViewData["Title"] = "Billing"; }
+<div class="page-head">
+    <div><h1>Invoices</h1><p>Generate maintenance fees, issue charges and record payments.</p></div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Overdue" class="btn btn-outline-danger"><i class="bi bi-exclamation-triangle"></i> Overdue</a>
+        <a asp-action="Payments" class="btn btn-outline-primary"><i class="bi bi-cash-stack"></i> Payments</a>
+        <a asp-action="Create" class="btn btn-outline-primary"><i class="bi bi-plus-lg"></i> One-off charge</a>
+        <a asp-action="Generate" class="btn btn-primary"><i class="bi bi-lightning"></i> Generate monthly fees</a>
+    </div>
+</div>
+<form method="get" class="filter-bar row g-2" data-autosubmit>
+    <div class="col-md-3"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Invoice no. or payer" /></div>
+    <div class="col-md-2">
+        <select name="type" class="form-select"><option value="">All types</option>
+            @foreach (var t in Lists.InvoiceTypes) { <option selected="@(ViewBag.Type == t)">@t</option> }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="status" class="form-select"><option value="">All statuses</option>
+            @foreach (var s in Lists.InvoiceStatuses) { <option selected="@(ViewBag.Status == s)">@s</option> }
+        </select>
+    </div>
+    <div class="col-md-3"><select name="unitId" class="form-select" asp-items="ViewBag.Units"><option value="">All units</option></select></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+</form>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Invoice</th><th>Unit</th><th>Payer</th><th>Type</th><th>Issued</th><th>Due</th><th class="text-end">Amount</th><th>Status</th></tr></thead>
+        <tbody>
+            @foreach (var i in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold"><a asp-action="Details" asp-route-id="@i.InvoiceId">@i.InvoiceNo</a></td>
+                    <td>@i.Unit.UnitNo</td>
+                    <td>@(i.Payer?.Name ?? "-")</td>
+                    <td>@i.Type</td>
+                    <td>@i.IssuedAt.ToString("dd MMM yyyy")</td>
+                    <td>@i.DueDate.ToString("dd MMM yyyy")</td>
+                    <td class="text-end">RM @i.Amount.ToString("N2")</td>
+                    <td><partial name="_StatusBadge" model="i.Status" /></td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="8"><div class="empty-state"><i class="bi bi-receipt"></i>No invoices found.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />

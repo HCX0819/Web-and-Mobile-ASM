@@ -1,0 +1,36 @@
+@model PagedList<VisitorPass>
+@{ ViewData["Title"] = "Visitor log"; }
+<div class="page-head"><div><h1>Visitor log</h1><p>All registered visitors and their check-in and check-out times.</p></div></div>
+<form method="get" class="filter-bar row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label">Search</label><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Visitor, plate, host or unit" /></div>
+    <div class="col-md-2"><label class="form-label">From</label><input type="date" name="from" value="@(((DateOnly?)ViewBag.From)?.ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-md-2"><label class="form-label">To</label><input type="date" name="to" value="@(((DateOnly?)ViewBag.To)?.ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-md-3">
+        <label class="form-label">Status</label>
+        <select name="status" class="form-select"><option value="">All</option>
+            @foreach (var s in VisitorStatus.All) { <option value="@s" selected="@(ViewBag.Status == s)">@StatusFlow.Label(s)</option> }
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Filter</button></div>
+</form>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Visitor</th><th>Vehicle</th><th>Host</th><th>Visit date</th><th>In</th><th>Out</th><th>Status</th></tr></thead>
+        <tbody>
+            @foreach (var v in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold"><a asp-action="Pass" asp-route-id="@v.VisitorPassId">@v.VisitorName</a></td>
+                    <td>@(v.VehiclePlate ?? "-")</td>
+                    <td>@v.User.Name <small class="text-muted">@v.User.Unit?.UnitNo</small></td>
+                    <td>@v.VisitDate.ToString("dd MMM yyyy")</td>
+                    <td>@(v.CheckInTime?.ToString("h:mm tt") ?? "-")</td>
+                    <td>@(v.CheckOutTime?.ToString("h:mm tt") ?? "-")</td>
+                    <td><partial name="_StatusBadge" model="v.Status" /></td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="7"><div class="empty-state"><i class="bi bi-person-badge"></i>No visitors found.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />

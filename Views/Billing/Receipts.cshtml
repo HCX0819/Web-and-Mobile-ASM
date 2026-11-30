@@ -1,0 +1,25 @@
+@model PagedList<Payment>
+@{ ViewData["Title"] = "Payment history"; }
+<a asp-action="Mine" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Invoices</a>
+<div class="page-head"><div><h1>Payment history</h1><p>Receipts for payments made for your unit.</p></div></div>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Receipt</th><th>Invoice</th><th>Type</th><th>Paid on</th><th>Method</th><th class="text-end">Amount</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var p in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold">@p.ReceiptNo</td>
+                    <td><a asp-action="Details" asp-route-id="@p.InvoiceId">@p.Invoice.InvoiceNo</a></td>
+                    <td>@p.Invoice.Type</td>
+                    <td>@p.PaidAt.ToString("dd MMM yyyy, h:mm tt")</td>
+                    <td>@p.Method</td>
+                    <td class="text-end">RM @p.Amount.ToString("N2")</td>
+                    <td class="text-end"><a asp-action="ReceiptPdf" asp-route-id="@p.PaymentId" class="btn btn-sm btn-light"><i class="bi bi-file-earmark-pdf"></i> Receipt</a></td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="7"><div class="empty-state"><i class="bi bi-receipt"></i>No payments yet.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />

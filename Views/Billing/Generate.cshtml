@@ -1,0 +1,22 @@
+@model BatchInvoiceVM
+@{ ViewData["Title"] = "Generate monthly fees"; }
+<a asp-action="Index" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Invoices</a>
+<div class="page-head"><div><h1>Generate maintenance fees for @DateTime.Now.ToString("MMMM yyyy")</h1><p>One invoice for each of the @ViewBag.UnitCount units, addressed to the unit owner. Units already billed this month are skipped.</p></div></div>
+<div class="card" style="max-width:520px">
+    <div class="card-body">
+        <form asp-action="Generate" method="post" novalidate data-confirm="Generate maintenance invoices for all units?">
+            <div class="mb-3">
+                <label asp-for="Amount" class="form-label"></label>
+                <input asp-for="Amount" type="number" step="0.01" min="0.01" max="10000" class="form-control" />
+                <span asp-validation-for="Amount" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="DueDate" class="form-label"></label>
+                <input asp-for="DueDate" type="date" class="form-control" />
+                <span asp-validation-for="DueDate" class="text-danger small"></span>
+            </div>
+            <button class="btn btn-primary"><i class="bi bi-lightning"></i> Generate invoices</button>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

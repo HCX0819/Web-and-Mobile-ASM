@@ -1,0 +1,68 @@
+@model BlockedSlotVM
+@{
+    Facility f = ViewBag.Facility;
+    List<BlockedSlot> slots = ViewBag.Slots;
+    ViewData["Title"] = "Blocked slots";
+    var today = DateOnly.FromDateTime(DateTime.Now);
+}
+<a asp-action="Manage" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> All facilities</a>
+<div class="page-head"><div><h1>Blocked slots: @f.Name</h1><p>Residents cannot book a facility during a blocked time.</p></div></div>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header">Block a time range</div>
+            <div class="card-body">
+                <form asp-action="Blocked" method="post" novalidate>
+                    <input type="hidden" asp-for="FacilityId" />
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="Date" class="form-label"></label>
+                            <input asp-for="Date" class="form-control" type="date" />
+                            <span asp-validation-for="Date" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="StartTime" class="form-label"></label>
+                            <input asp-for="StartTime" class="form-control" type="time" />
+                            <span asp-validation-for="StartTime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="EndTime" class="form-label"></label>
+                            <input asp-for="EndTime" class="form-control" type="time" />
+                            <span asp-validation-for="EndTime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Reason" class="form-label"></label>
+                            <input asp-for="Reason" class="form-control" placeholder="e.g. Floor polishing" />
+                            <span asp-validation-for="Reason" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary mt-3"><i class="bi bi-cone-striped"></i> Block slot</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="table-card table-responsive">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Time</th><th>Reason</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var s in slots)
+                    {
+                        <tr class="@(s.Date < today ? "text-muted" : "")">
+                            <td>@s.Date.ToString("ddd, dd MMM yyyy")</td>
+                            <td class="text-nowrap">@s.StartTime.ToString("h:mm tt") - @s.EndTime.ToString("h:mm tt")</td>
+                            <td>@s.Reason</td>
+                            <td class="text-end">
+                                <form asp-action="DeleteBlocked" asp-route-id="@s.BlockedSlotId" method="post" data-confirm="Remove this blocked slot?">
+                                    <button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (slots.Count == 0) { <tr><td colspan="4"><div class="empty-state"><i class="bi bi-calendar-x"></i>No blocked slots.</div></td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

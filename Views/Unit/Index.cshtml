@@ -1,0 +1,53 @@
+@model PagedList<Unit>
+@{ ViewData["Title"] = "Units"; }
+<div class="page-head">
+    <div><h1>Blocks &amp; units</h1><p>Give each unit's registration code to its residents so they can sign up.</p></div>
+    <div class="d-flex gap-2">
+        <a asp-controller="User" asp-action="Import" class="btn btn-outline-primary"><i class="bi bi-upload"></i> Batch import</a>
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New unit</a>
+    </div>
+</div>
+<form method="get" class="filter-bar row g-2" data-autosubmit>
+    <div class="col-md-5"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search unit number or code" /></div>
+    <div class="col-md-3">
+        <select name="block" class="form-select">
+            <option value="">All blocks</option>
+            @foreach (string b in ViewBag.Blocks) { <option value="@b" selected="@(ViewBag.Block == b)">Block @b</option> }
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+</form>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Unit</th><th>Block</th><th>Floor</th><th>Registration code</th><th>Residents</th><th>Parking lots</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+            @foreach (var u in Model.Items)
+            {
+                var owner = u.Users.FirstOrDefault(x => x.ResidentType == "Owner");
+                <tr>
+                    <td class="fw-semibold">@u.UnitNo</td>
+                    <td>@u.Block</td>
+                    <td>@u.Floor</td>
+                    <td><code>@u.RegistrationCode</code></td>
+                    <td>
+                        @if (u.Users.Count == 0) { <span class="text-muted">Vacant</span> }
+                        else { <span>@(owner?.Name ?? "No owner")</span> @if (u.Users.Count > 1) { <small class="text-muted">+@(u.Users.Count - (owner != null ? 1 : 0)) tenant(s)</small> } }
+                    </td>
+                    <td>@(u.ParkingLots.Count == 0 ? "-" : string.Join(", ", u.ParkingLots.Select(p => p.Zone + "-" + p.LotNo)))</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-controller="User" asp-action="Index" asp-route-unitId="@u.UnitId" class="btn btn-sm btn-light" title="Residents"><i class="bi bi-people"></i></a>
+                        <a asp-action="Edit" asp-route-id="@u.UnitId" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil"></i></a>
+                        <form asp-action="RegenerateCode" asp-route-id="@u.UnitId" method="post" class="d-inline" data-confirm="Issue a new registration code for @u.UnitNo? The old code will stop working.">
+                            <button class="btn btn-sm btn-light" title="New code"><i class="bi bi-arrow-repeat"></i></button>
+                        </form>
+                        <form asp-action="Delete" asp-route-id="@u.UnitId" method="post" class="d-inline" data-confirm="Delete unit @u.UnitNo?">
+                            <button class="btn btn-sm btn-light text-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="7"><div class="empty-state"><i class="bi bi-building"></i>No units found.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />

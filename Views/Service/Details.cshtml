@@ -1,0 +1,74 @@
+@model ServiceRequest
+@{
+    ViewData["Title"] = "Service request S" + Model.ServiceRequestId.ToString("D5");
+    bool admin = User.IsInRole(Roles.Admin);
+    bool resident = User.IsInRole(Roles.Resident);
+    bool tech = User.IsInRole(Roles.Technician);
+    var invoice = Model.Invoices.OrderByDescending(i => i.IssuedAt).FirstOrDefault();
+}
+<a href="@(admin ? Url.Action("Requests") : tech ? Url.Action("Index", "Work") : Url.Action("Mine"))" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Back</a>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>S@(Model.ServiceRequestId.ToString("D5")) &middot; @Model.Service.Name</span>
+                <partial name="_StatusBadge" model="Model.Status" />
+            </div>
+            <div class="card-body">
+                <dl class="dl-grid">
+                    <dt>Service</dt><dd>@Model.Service.Name</dd>
+                    <dt>Fee</dt><dd>@(Model.Service.Fee > 0 ? "RM " + Model.Service.Fee.ToString("N2") : "Free")</dd>
+                    <dt>Preferred date</dt><dd>@Model.PreferredDate.ToString("dddd, dd MMM yyyy")</dd>
+                    <dt>Preferred time</dt><dd>@Model.PreferredTime.ToString("h:mm tt")</dd>
+                    <dt>Resident</dt><dd>@Model.Resident.Name (@Model.Resident.Unit?.UnitNo) @if (!resident && Model.Resident.Phone != null) { <span>&middot; @Model.Resident.Phone</span> }</dd>
+                    <dt>Technician</dt><dd>@(Model.Technician?.Name ?? "Not assigned yet")</dd>
+                    <dt>Remarks</dt><dd style="white-space:pre-line">@(Model.Remarks ?? "-")</dd>
+                    @if (invoice != null)
+                    {
+                        <dt>Invoice</dt>
+                        <dd>@if (!tech) { <a asp-controller="Billing" asp-action="Details" asp-route-id="@invoice.InvoiceId">@invoice.InvoiceNo</a> } else { @invoice.InvoiceNo } <partial name="_StatusBadge" model="invoice.Status" /></dd>
+                    }
+                </dl>
+                <div class="d-flex gap-2 mt-4">
+                    @if (resident && invoice != null && InvoiceStatus.Outstanding.Contains(invoice.Status))
+                    {
+                        <a asp-controller="Billing" asp-action="Pay" asp-route-id="@invoice.InvoiceId" class="btn btn-primary"><i class="bi bi-credit-card"></i> Pay RM @invoice.Amount.ToString("N2")</a>
+                    }
+                    @if ((resident && Model.Status == ServiceRequestStatus.Requested) || (admin && Model.Status is ServiceRequestStatus.Requested or ServiceRequestStatus.Confirmed))
+                    {
+                        <form asp-action="Cancel" asp-route-id="@Model.ServiceRequestId" method="post" data-confirm="Cancel this service request?">
+                            <button class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Cancel request</button>
+                        </form>
+                    }
+                    @if (tech)
+                    {
+                        <a asp-controller="Work" asp-action="Service" asp-route-id="@Model.ServiceRequestId" class="btn btn-primary"><i class="bi bi-pencil-square"></i> Update status</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    @if (admin && Model.Status is ServiceRequestStatus.Requested or ServiceRequestStatus.Confirmed or ServiceRequestStatus.InProgress)
+    {
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header">@(Model.Status == ServiceRequestStatus.Requested ? "Confirm and assign technician" : "Change technician")</div>
+                <div class="card-body">
+                    <form asp-action="Confirm" method="post">
+                        <input type="hidden" name="Id" value="@Model.ServiceRequestId" />
+                        <select name="TechnicianId" class="form-select mb-2" asp-items="ViewBag.Technicians" required><option value="">-- Choose --</option></select>
+                        <textarea name="Remarks" class="form-control mb-2" rows="2" maxlength="300" placeholder="Note (optional)"></textarea>
+                        <button class="btn btn-primary w-100">@(Model.Status == ServiceRequestStatus.Requested ? "Confirm request" : "Change technician")</button>
+                    </form>
+                    @if (Model.Status == ServiceRequestStatus.Requested && Model.Service.Fee > 0)
+                    {
+                        <small class="text-muted d-block mt-2">An invoice of RM @Model.Service.Fee.ToString("N2") is issued to the resident when you confirm.</small>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+@section Scripts {
+    <script>document.addEventListener('cc:notify', e => { if ((e.detail.url || '').endsWith('/@Model.ServiceRequestId')) setTimeout(() => location.reload(), 1500); });</script>
+}

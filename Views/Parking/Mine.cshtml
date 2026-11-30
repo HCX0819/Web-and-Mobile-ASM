@@ -1,0 +1,80 @@
+@{
+    ViewData["Title"] = "Parking";
+    List<ParkingLot> lots = ViewBag.Lots;
+    List<ParkingRental> rentals = ViewBag.MyRentals;
+    int pending = ViewBag.PendingRequests;
+}
+<div class="page-head">
+    <div><h1>Parking</h1><p>Your unit's lots, and lots you rent from neighbours.</p></div>
+    <div class="d-flex gap-2">
+        <a asp-action="Requests" class="btn btn-outline-primary position-relative">Rental requests @if (pending > 0) { <span class="badge text-bg-danger ms-1">@pending</span> }</a>
+        <a asp-action="MyRentals" class="btn btn-outline-primary">My rentals</a>
+        <a asp-action="ForRent" class="btn btn-primary"><i class="bi bi-search"></i> Find a lot to rent</a>
+    </div>
+</div>
+
+<h2 class="h6 text-muted text-uppercase mb-2">Lots assigned to my unit</h2>
+<div class="row g-3 mb-4">
+    @foreach (var p in lots)
+    {
+        var current = p.Rentals.FirstOrDefault(r => r.Status == RentalStatus.Active);
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div><div class="h4 mb-0">@p.Zone-@p.LotNo</div><small class="text-muted">@p.Type lot</small></div>
+                        <partial name="_StatusBadge" model="p.Status" />
+                    </div>
+                    @if (current != null)
+                    {
+                        <div class="alert alert-info py-2 small mt-3 mb-0"><i class="bi bi-key"></i> Rented to @current.Renter.Name until @current.EndDate.ToString("dd MMM yyyy")</div>
+                    }
+                    <hr />
+                    @if (p.IsForRent)
+                    {
+                        <p class="mb-2"><i class="bi bi-tag text-success"></i> Offered for <strong>RM @p.MonthlyPrice?.ToString("N2")</strong> a month</p>
+                        <form asp-action="Withdraw" asp-route-id="@p.ParkingLotId" method="post" data-confirm="Withdraw this lot from rent? Pending requests will be rejected.">
+                            <button class="btn btn-sm btn-outline-danger">Withdraw offer</button>
+                        </form>
+                    }
+                    else if (p.Status == "Assigned" && p.Type == "Resident")
+                    {
+                        <form asp-action="Offer" method="post" class="d-flex gap-2 align-items-end">
+                            <input type="hidden" name="ParkingLotId" value="@p.ParkingLotId" />
+                            <div class="flex-grow-1">
+                                <label class="form-label small mb-1">Offer for rent (RM / month)</label>
+                                <input name="MonthlyPrice" type="number" min="1" max="1000" step="0.01" class="form-control form-control-sm" required />
+                            </div>
+                            <button class="btn btn-sm btn-primary">Offer</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <small class="text-muted">This lot cannot be offered right now.</small>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+    @if (lots.Count == 0) { <div class="col-12"><div class="empty-state"><i class="bi bi-p-square"></i>No lots are assigned to your unit.</div></div> }
+</div>
+
+<h2 class="h6 text-muted text-uppercase mb-2">Lots I am renting</h2>
+<div class="table-card table-responsive">
+    <table class="table">
+        <thead><tr><th>Lot</th><th>Period</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var r in rentals)
+            {
+                var inv = r.Invoices.FirstOrDefault(i => InvoiceStatus.Outstanding.Contains(i.Status));
+                <tr>
+                    <td class="fw-semibold">@r.ParkingLot.Zone-@r.ParkingLot.LotNo</td>
+                    <td>@r.StartDate.ToString("dd MMM yyyy") - @r.EndDate.ToString("dd MMM yyyy")</td>
+                    <td><partial name="_StatusBadge" model="r.Status" /></td>
+                    <td class="text-end">@if (inv != null) { <a asp-controller="Billing" asp-action="Pay" asp-route-id="@inv.InvoiceId" class="btn btn-sm btn-primary">Pay RM @inv.Amount.ToString("N2")</a> }</td>
+                </tr>
+            }
+            @if (rentals.Count == 0) { <tr><td colspan="4" class="text-muted text-center py-4">You are not renting any lot.</td></tr> }
+        </tbody>
+    </table>
+</div>

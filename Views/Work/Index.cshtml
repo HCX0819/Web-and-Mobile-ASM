@@ -1,0 +1,78 @@
+@{
+    ViewData["Title"] = "My work";
+    List<Complaint> complaints = ViewBag.Complaints;
+    List<ServiceRequest> requests = ViewBag.Requests;
+    bool showDone = ViewBag.ShowDone;
+}
+<div class="page-head">
+    <div><h1>My work</h1><p>Complaints and service requests assigned to you.</p></div>
+    <a asp-action="Index" asp-route-showDone="@(!showDone)" class="btn btn-outline-primary">@(showDone ? "Show open jobs only" : "Include finished jobs")</a>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><div class="stat"><div class="icon"><i class="bi bi-tools"></i></div><div><div class="value">@complaints.Count(c => c.Status is ComplaintStatus.Assigned or ComplaintStatus.InProgress)</div><div class="label">Open complaints</div></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="stat info"><div class="icon"><i class="bi bi-wrench-adjustable"></i></div><div><div class="value">@requests.Count(r => r.Status is ServiceRequestStatus.Confirmed or ServiceRequestStatus.InProgress)</div><div class="label">Open service jobs</div></div></div></div>
+</div>
+<div id="work">
+    <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-tools"></i> Complaints</div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead><tr><th>No.</th><th>Title</th><th>Category</th><th>Unit</th><th>Reported</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var c in complaints)
+                    {
+                        <tr>
+                            <td>C@(c.ComplaintId.ToString("D5"))</td>
+                            <td class="fw-semibold">@c.Title</td>
+                            <td>@c.Category</td>
+                            <td>@c.Resident.Unit?.UnitNo</td>
+                            <td>@c.CreatedAt.ToString("dd MMM, h:mm tt")</td>
+                            <td><partial name="_StatusBadge" model="c.Status" /></td>
+                            <td class="text-end text-nowrap">
+                                <a asp-controller="Complaint" asp-action="Details" asp-route-id="@c.ComplaintId" class="btn btn-sm btn-light">View</a>
+                                @if (c.Status is ComplaintStatus.Assigned or ComplaintStatus.InProgress)
+                                {
+                                    <a asp-action="Complaint" asp-route-id="@c.ComplaintId" class="btn btn-sm btn-primary">Update</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (complaints.Count == 0) { <tr><td colspan="7" class="text-muted text-center py-4">No complaints assigned to you.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><i class="bi bi-wrench-adjustable"></i> Service requests</div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead><tr><th>No.</th><th>Service</th><th>Unit</th><th>Scheduled</th><th>Remarks</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in requests)
+                    {
+                        <tr>
+                            <td>S@(r.ServiceRequestId.ToString("D5"))</td>
+                            <td class="fw-semibold">@r.Service.Name</td>
+                            <td>@r.Resident.Unit?.UnitNo</td>
+                            <td class="text-nowrap">@r.PreferredDate.ToString("ddd, dd MMM") @r.PreferredTime.ToString("h:mm tt")</td>
+                            <td class="small text-muted">@(r.Remarks ?? "-")</td>
+                            <td><partial name="_StatusBadge" model="r.Status" /></td>
+                            <td class="text-end text-nowrap">
+                                @if (r.Status is ServiceRequestStatus.Confirmed or ServiceRequestStatus.InProgress)
+                                {
+                                    <a asp-action="Service" asp-route-id="@r.ServiceRequestId" class="btn btn-sm btn-primary">Update</a>
+                                }
+                                else
+                                {
+                                    <a asp-controller="Service" asp-action="Details" asp-route-id="@r.ServiceRequestId" class="btn btn-sm btn-light">View</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (requests.Count == 0) { <tr><td colspan="7" class="text-muted text-center py-4">No service requests assigned to you.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@section Scripts { <script>document.addEventListener('cc:notify', () => $('#work').load(location.href + ' #work > *'));</script> }

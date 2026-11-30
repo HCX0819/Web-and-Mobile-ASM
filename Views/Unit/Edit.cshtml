@@ -1,0 +1,35 @@
+@model UnitVM
+@{
+    bool isNew = Model.UnitId == 0;
+    ViewData["Title"] = isNew ? "New unit" : "Edit unit";
+}
+<div class="page-head"><div><h1>@ViewData["Title"]</h1><p>@(isNew ? "A registration code is generated when the unit is saved." : "Registration code: " + Model.RegistrationCode)</p></div></div>
+<div class="card" style="max-width:560px">
+    <div class="card-body">
+        <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.UnitId)" method="post" novalidate>
+            <input type="hidden" asp-for="UnitId" />
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="Block" class="form-label"></label>
+                    <input asp-for="Block" class="form-control text-uppercase" placeholder="A" />
+                    <span asp-validation-for="Block" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Floor" class="form-label"></label>
+                    <input asp-for="Floor" class="form-control" type="number" min="0" max="99" />
+                    <span asp-validation-for="Floor" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="UnitNo" class="form-label"></label>
+                    <input asp-for="UnitNo" class="form-control text-uppercase" placeholder="A-01-01" />
+                    <span asp-validation-for="UnitNo" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-primary">@(isNew ? "Create unit" : "Save changes")</button>
+                <a asp-action="Index" class="btn btn-light">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

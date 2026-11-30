@@ -1,0 +1,39 @@
+@model PagedList<ServiceRequest>
+@{ ViewData["Title"] = "Service requests"; }
+<div class="page-head">
+    <div><h1>Service requests</h1><p>Confirm requests and assign a technician.</p></div>
+    <a asp-action="Manage" class="btn btn-outline-primary"><i class="bi bi-gear"></i> Service catalog</a>
+</div>
+<form method="get" class="filter-bar row g-2" data-autosubmit>
+    <div class="col-md-4"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search resident or unit" /></div>
+    <div class="col-md-3"><select name="serviceId" class="form-select" asp-items="ViewBag.ServiceList"><option value="">All services</option></select></div>
+    <div class="col-md-3">
+        <select name="status" class="form-select">
+            <option value="">All statuses</option>
+            @foreach (var s in ServiceRequestStatus.All) { <option value="@s" selected="@(ViewBag.Status == s)">@StatusFlow.Label(s)</option> }
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+</form>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>No.</th><th>Service</th><th>Resident</th><th>Preferred</th><th>Technician</th><th>Status</th><th></th></tr></thead>
+        <tbody id="rows">
+            @foreach (var r in Model.Items)
+            {
+                <tr class="@(r.Status == ServiceRequestStatus.Requested ? "table-warning" : "")">
+                    <td><a asp-action="Details" asp-route-id="@r.ServiceRequestId">S@(r.ServiceRequestId.ToString("D5"))</a></td>
+                    <td class="fw-semibold">@r.Service.Name</td>
+                    <td>@r.Resident.Name <small class="text-muted">@r.Resident.Unit?.UnitNo</small></td>
+                    <td class="text-nowrap">@r.PreferredDate.ToString("dd MMM yyyy") @r.PreferredTime.ToString("h:mm tt")</td>
+                    <td>@(r.Technician?.Name ?? "-")</td>
+                    <td><partial name="_StatusBadge" model="r.Status" /></td>
+                    <td class="text-end"><a asp-action="Details" asp-route-id="@r.ServiceRequestId" class="btn btn-sm btn-light">@(r.Status == ServiceRequestStatus.Requested ? "Confirm" : "View")</a></td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="7"><div class="empty-state"><i class="bi bi-wrench"></i>No requests found.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />
+@section Scripts { <script>document.addEventListener('cc:notify', () => $('#rows').load(location.href + ' #rows > *'));</script> }

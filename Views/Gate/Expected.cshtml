@@ -1,0 +1,35 @@
+@model List<VisitorPass>
+@{ ViewData["Title"] = "Expected today"; }
+@Html.AntiForgeryToken()
+<div class="page-head">
+    <div><h1>Expected visitors today</h1><p>@DateTime.Now.ToString("dddd, dd MMM yyyy") &middot; @Model.Count visitor(s)</p></div>
+    <a asp-action="Index" class="btn btn-primary"><i class="bi bi-qr-code-scan"></i> Scanner</a>
+</div>
+<form method="get" class="filter-bar row g-2">
+    <div class="col-md-8"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search visitor, plate or unit" /></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+</form>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Visitor</th><th>Vehicle</th><th>Unit</th><th>Host</th><th>In</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+            @foreach (var v in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@v.VisitorName</td>
+                    <td>@(v.VehiclePlate ?? "-")</td>
+                    <td>@v.User.Unit?.UnitNo</td>
+                    <td>@v.User.Name</td>
+                    <td>@(v.CheckInTime?.ToString("h:mm tt") ?? "-")</td>
+                    <td><partial name="_StatusBadge" model="v.Status" /></td>
+                    <td class="text-end">
+                        @if (v.Status == VisitorStatus.Registered) { <button class="btn btn-sm btn-success gate-act" data-action="CheckIn" data-id="@v.VisitorPassId">Check in</button> }
+                        else if (v.Status == VisitorStatus.CheckedIn) { <button class="btn btn-sm btn-warning gate-act" data-action="CheckOut" data-id="@v.VisitorPassId">Check out</button> }
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="7"><div class="empty-state"><i class="bi bi-calendar-day"></i>No visitors expected today.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_GateScript" />

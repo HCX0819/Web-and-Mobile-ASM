@@ -1,0 +1,80 @@
+@model DashboardVM
+@{
+    ViewData["Title"] = "Dashboard";
+    int openComplaints = Model.OpenComplaintsByStatus.Values.Sum();
+    int Count(string s) => Model.OpenComplaintsByStatus.GetValueOrDefault(s);
+}
+<div class="page-head">
+    <div><h1>Dashboard</h1><p>@DateTime.Now.ToString("dddd, dd MMMM yyyy")</p></div>
+    <a asp-action="Bookings" class="btn btn-outline-primary"><i class="bi bi-bar-chart-line"></i> Reports</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><a class="stat" asp-controller="Booking" asp-action="Admin" asp-route-from="@DateTime.Today.ToString("yyyy-MM-dd")" asp-route-to="@DateTime.Today.ToString("yyyy-MM-dd")"><div class="icon"><i class="bi bi-calendar-check"></i></div><div><div class="value">@Model.BookingsToday</div><div class="label">Bookings today</div></div></a></div>
+    <div class="col-sm-6 col-xl-3"><a class="stat info" asp-controller="Complaint" asp-action="Admin" asp-route-status="Open"><div class="icon"><i class="bi bi-tools"></i></div><div><div class="value">@openComplaints</div><div class="label">Open complaints: @Count("New") new, @Count("Assigned") assigned, @Count("InProgress") in progress</div></div></a></div>
+    <div class="col-sm-6 col-xl-3"><a class="stat warn" asp-controller="Service" asp-action="Requests" asp-route-status="Requested"><div class="icon"><i class="bi bi-wrench-adjustable"></i></div><div><div class="value">@Model.PendingServiceRequests</div><div class="label">Service requests to confirm</div></div></a></div>
+    <div class="col-sm-6 col-xl-3"><a class="stat" asp-controller="Visitor" asp-action="Log" asp-route-from="@DateTime.Today.ToString("yyyy-MM-dd")" asp-route-to="@DateTime.Today.ToString("yyyy-MM-dd")"><div class="icon"><i class="bi bi-person-badge"></i></div><div><div class="value">@Model.ExpectedVisitorsToday</div><div class="label">Visitors expected today (@Model.VisitorsInside inside)</div></div></a></div>
+    <div class="col-sm-6 col-xl-3"><a class="stat warn" asp-controller="User" asp-action="Pending"><div class="icon"><i class="bi bi-person-check"></i></div><div><div class="value">@Model.PendingRegistrations</div><div class="label">Registrations to approve</div></div></a></div>
+    <div class="col-sm-6 col-xl-3"><a class="stat warn" asp-controller="Booking" asp-action="Admin" asp-route-status="PendingApproval"><div class="icon"><i class="bi bi-hourglass-split"></i></div><div><div class="value">@Model.PendingBookingApprovals</div><div class="label">Bookings to approve</div></div></a></div>
+    <div class="col-sm-6 col-xl-3"><a class="stat danger" asp-controller="Billing" asp-action="Overdue"><div class="icon"><i class="bi bi-exclamation-triangle"></i></div><div><div class="value">RM @Model.OverdueAmount.ToString("N2")</div><div class="label">Overdue (@Model.OverdueCount invoices)</div></div></a></div>
+    <div class="col-sm-6 col-xl-3"><a class="stat" asp-controller="Billing" asp-action="Payments"><div class="icon"><i class="bi bi-cash-stack"></i></div><div><div class="value">RM @Model.CollectedThisMonth.ToString("N2")</div><div class="label">Collected this month</div></div></a></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-6">
+        <div class="card h-100">
+            <div class="card-header">Payments collected, last 6 months</div>
+            <div class="card-body"><div style="height:260px"><canvas id="collectedChart" role="img" aria-label="Payments collected per month"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between"><span>Today's bookings</span><a asp-controller="Booking" asp-action="Admin" class="small">All bookings</a></div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    @foreach (var b in Model.TodayBookings)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@b.StartTime.ToString("h:mm tt") - @b.EndTime.ToString("h:mm tt")</td>
+                            <td class="fw-semibold">@b.Facility.Name</td>
+                            <td>@b.User.Name <small class="text-muted">@b.User.Unit?.UnitNo</small></td>
+                            <td><partial name="_StatusBadge" model="b.Status" /></td>
+                        </tr>
+                    }
+                    @if (Model.TodayBookings.Count == 0) { <tr><td class="text-muted text-center py-4">No bookings today.</td></tr> }
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between"><span>Latest open complaints</span><a asp-controller="Complaint" asp-action="Admin" asp-route-status="Open" class="small">All open complaints</a></div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    @foreach (var c in Model.LatestComplaints)
+                    {
+                        <tr>
+                            <td><a asp-controller="Complaint" asp-action="Details" asp-route-id="@c.ComplaintId">C@(c.ComplaintId.ToString("D5"))</a></td>
+                            <td class="fw-semibold">@c.Title</td>
+                            <td>@c.Category</td>
+                            <td>@c.Resident.Unit?.UnitNo</td>
+                            <td>@c.CreatedAt.ToString("dd MMM, h:mm tt")</td>
+                            <td><partial name="_StatusBadge" model="c.Status" /></td>
+                        </tr>
+                    }
+                    @if (Model.LatestComplaints.Count == 0) { <tr><td class="text-muted text-center py-4">No open complaints.</td></tr> }
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js"></script>
+    <script src="~/js/charts.js" asp-append-version="true"></script>
+    <script>
+        ccCharts.bar(document.getElementById('collectedChart'), @Json.Serialize(Model.ChartLabels),
+            [{ label: 'Collected', data: @Json.Serialize(Model.ChartCollected) }], { money: true });
+        // AF-10: the dashboard refreshes when something new happens.
+        document.addEventListener('cc:notify', () => setTimeout(() => location.reload(), 2500));
+    </script>
+}

@@ -1,0 +1,45 @@
+@model PagedList<Complaint>
+@{ ViewData["Title"] = "Complaints"; }
+<div class="page-head"><div><h1>Complaints</h1><p>Assign a technician to each new complaint and follow it to closure.</p></div></div>
+<form method="get" class="filter-bar row g-2" data-autosubmit>
+    <div class="col-md-4"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search title, description or resident" /></div>
+    <div class="col-md-2">
+        <select name="category" class="form-select">
+            <option value="">All categories</option>
+            @foreach (var c in Lists.ComplaintCategories) { <option selected="@(ViewBag.Category == c)">@c</option> }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="status" class="form-select">
+            <option value="">All statuses</option>
+            <option value="Open" selected="@(ViewBag.Status == "Open")">Open (not resolved)</option>
+            @foreach (var s in ComplaintStatus.All) { <option value="@s" selected="@(ViewBag.Status == s)">@StatusFlow.Label(s)</option> }
+        </select>
+    </div>
+    <div class="col-md-2"><select name="technicianId" class="form-select" asp-items="ViewBag.Technicians"><option value="">All technicians</option></select></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+</form>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>No.</th><th>Title</th><th>Category</th><th>Resident</th><th>Submitted</th><th>Technician</th><th>Status</th></tr></thead>
+        <tbody id="rows">
+            @foreach (var c in Model.Items)
+            {
+                <tr class="@(c.Status == ComplaintStatus.New ? "table-warning" : "")">
+                    <td><a asp-action="Details" asp-route-id="@c.ComplaintId">C@(c.ComplaintId.ToString("D5"))</a></td>
+                    <td class="fw-semibold"><a asp-action="Details" asp-route-id="@c.ComplaintId" class="text-reset">@c.Title</a>@if (c.PhotoFileName != null) { <i class="bi bi-image text-muted ms-1"></i> }</td>
+                    <td>@c.Category</td>
+                    <td>@c.Resident.Name <small class="text-muted">@c.Resident.Unit?.UnitNo</small></td>
+                    <td class="text-nowrap">@c.CreatedAt.ToString("dd MMM yyyy")</td>
+                    <td>@(c.AssignedTo?.Name ?? "-")</td>
+                    <td><partial name="_StatusBadge" model="c.Status" /></td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="7"><div class="empty-state"><i class="bi bi-tools"></i>No complaints match the filters.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />
+@section Scripts {
+    <script>document.addEventListener('cc:notify', () => $('#rows').load(location.href + ' #rows > *'));</script>
+}

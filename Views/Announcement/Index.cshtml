@@ -1,0 +1,29 @@
+@model PagedList<Announcement>
+@{ ViewData["Title"] = "Announcements"; }
+<div class="page-head"><div><h1>Announcements</h1><p>News and notices from the management office.</p></div></div>
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-sm @(ViewBag.Category == null ? "btn-primary" : "btn-light")">All</a>
+    @foreach (var c in Lists.AnnouncementCategories)
+    {
+        <a asp-action="Index" asp-route-category="@c" class="btn btn-sm @(ViewBag.Category == c ? "btn-primary" : "btn-light")">@c</a>
+    }
+</div>
+<div class="row g-3">
+    @foreach (var a in Model.Items)
+    {
+        <div class="col-md-6">
+            <a asp-action="Details" asp-route-id="@a.AnnouncementId" class="card h-100 text-decoration-none text-reset @(a.Category == "Emergency" ? "border-danger" : "")">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <h2 class="h6 mb-1">@a.Title</h2>
+                        <partial name="_StatusBadge" model="a.Category" />
+                    </div>
+                    <p class="text-muted small mb-2"><i class="bi bi-clock"></i> @a.PublishAt.ToString("dd MMM yyyy, h:mm tt") &middot; @a.Author.Name</p>
+                    <p class="mb-0" style="white-space:pre-line">@(a.Content.Length > 220 ? a.Content[..220] + "..." : a.Content)</p>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+@if (Model.Items.Count == 0) { <div class="empty-state"><i class="bi bi-megaphone"></i>No announcements in this category.</div> }
+<partial name="_Pagination" model="Model" />

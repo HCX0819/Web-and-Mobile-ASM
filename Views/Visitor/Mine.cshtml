@@ -1,0 +1,31 @@
+@model PagedList<VisitorPass>
+@{ ViewData["Title"] = "Visitors"; string tab = ViewBag.Tab; }
+<div class="page-head">
+    <div><h1>My visitors</h1><p>Pre-register visitors so they can enter with a QR pass.</p></div>
+    <a asp-action="Register" class="btn btn-primary"><i class="bi bi-person-plus"></i> Register a visitor</a>
+</div>
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(tab != "history" ? "active" : "")" asp-action="Mine">Upcoming</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "history" ? "active" : "")" asp-action="Mine" asp-route-tab="history">History</a></li>
+</ul>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Visitor</th><th>Vehicle</th><th>Visit date</th><th>Check-in</th><th>Check-out</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var v in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold">@v.VisitorName</td>
+                    <td>@(v.VehiclePlate ?? "-")</td>
+                    <td>@v.VisitDate.ToString("ddd, dd MMM yyyy")</td>
+                    <td>@(v.CheckInTime?.ToString("h:mm tt") ?? "-")</td>
+                    <td>@(v.CheckOutTime?.ToString("h:mm tt") ?? "-")</td>
+                    <td><partial name="_StatusBadge" model="v.Status" /></td>
+                    <td class="text-end"><a asp-action="Pass" asp-route-id="@v.VisitorPassId" class="btn btn-sm btn-light"><i class="bi bi-qr-code"></i> Pass</a></td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="7"><div class="empty-state"><i class="bi bi-person-badge"></i>No visitors here.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />

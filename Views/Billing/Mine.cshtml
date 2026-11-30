@@ -1,0 +1,40 @@
+@model PagedList<Invoice>
+@{ ViewData["Title"] = "Invoices"; decimal outstanding = ViewBag.Outstanding; }
+<div class="page-head">
+    <div><h1>My invoices</h1><p>Invoices for your unit. Pay online and download receipts.</p></div>
+    <a asp-action="Receipts" class="btn btn-outline-primary"><i class="bi bi-clock-history"></i> Payment history</a>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="stat @(outstanding > 0 ? "danger" : "")"><div class="icon"><i class="bi bi-wallet2"></i></div><div><div class="value">RM @outstanding.ToString("N2")</div><div class="label">Outstanding balance</div></div></div></div>
+</div>
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-action="Mine" class="btn btn-sm @(ViewBag.Status == null ? "btn-primary" : "btn-light")">All</a>
+    @foreach (var s in new[] { "Unpaid", "Overdue", "Paid", "Cancelled", "Refunded" })
+    {
+        <a asp-action="Mine" asp-route-status="@s" class="btn btn-sm @(ViewBag.Status == s ? "btn-primary" : "btn-light")">@s</a>
+    }
+</div>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Invoice</th><th>Type</th><th>Issued</th><th>Due</th><th class="text-end">Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var i in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold"><a asp-action="Details" asp-route-id="@i.InvoiceId">@i.InvoiceNo</a></td>
+                    <td>@i.Type</td>
+                    <td>@i.IssuedAt.ToString("dd MMM yyyy")</td>
+                    <td class="@(i.Status == InvoiceStatus.Overdue ? "text-danger fw-semibold" : "")">@i.DueDate.ToString("dd MMM yyyy")</td>
+                    <td class="text-end">RM @i.Amount.ToString("N2")</td>
+                    <td><partial name="_StatusBadge" model="i.Status" /></td>
+                    <td class="text-end text-nowrap">
+                        @if (InvoiceStatus.Outstanding.Contains(i.Status)) { <a asp-action="Pay" asp-route-id="@i.InvoiceId" class="btn btn-sm btn-primary">Pay</a> }
+                        <a asp-action="InvoicePdf" asp-route-id="@i.InvoiceId" class="btn btn-sm btn-light" title="PDF"><i class="bi bi-file-earmark-pdf"></i></a>
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="7"><div class="empty-state"><i class="bi bi-receipt"></i>No invoices.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />

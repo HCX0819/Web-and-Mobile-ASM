@@ -1,0 +1,75 @@
+@model CommunityPostVM
+@{
+    bool isNew = Model.CommunityPostId == 0;
+    ViewData["Title"] = isNew ? "New post" : "Edit post";
+}
+<div class="page-head"><div><h1>@ViewData["Title"]</h1></div></div>
+<form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.CommunityPostId)" method="post" enctype="multipart/form-data" novalidate>
+    <input type="hidden" asp-for="CommunityPostId" />
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body row g-3">
+                    <div class="col-12">
+                        <label class="form-label">Type</label>
+                        <div class="d-flex gap-3">
+                            @foreach (var t in Lists.PostTypes)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" asp-for="Type" value="@t" id="type-@t" />
+                                    <label class="form-check-label" for="type-@t">@t</label>
+                                </div>
+                            }
+                        </div>
+                        <span asp-validation-for="Type" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-8">
+                        <label asp-for="Title" class="form-label"></label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4" id="priceGroup">
+                        <label asp-for="Price" class="form-label"></label>
+                        <input asp-for="Price" class="form-control" type="number" step="0.01" min="0.01" />
+                        <span asp-validation-for="Price" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="5" data-counter="1000"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">Photo (optional)</div>
+                <div class="card-body">
+                    <img id="preview" src="@(Model.PhotoFileName != null ? Url.Content("~/uploads/posts/" + Model.PhotoFileName) : "")" class="photo rounded mb-2 @(Model.PhotoFileName == null ? "d-none" : "")" alt="Preview" />
+                    <input asp-for="Photo" type="file" class="form-control" data-preview="#preview" />
+                    <span asp-validation-for="Photo" class="text-danger small"></span>
+                    <small class="text-muted d-block mt-1">JPG or PNG, up to 2 MB.</small>
+                    @if (Model.PhotoFileName != null)
+                    {
+                        <div class="form-check mt-2"><input asp-for="RemovePhoto" class="form-check-input" /><label asp-for="RemovePhoto" class="form-check-label">Remove current photo</label></div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary">@(isNew ? "Publish post" : "Save changes")</button>
+        <a asp-action="@(isNew ? "Index" : "Mine")" class="btn btn-light">Cancel</a>
+    </div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function togglePrice() {
+            const sell = $('input[name=Type]:checked').val() === 'Sell';
+            $('#priceGroup').toggle(sell);
+            if (!sell) $('#Price').val('');
+        }
+        $('input[name=Type]').on('change', togglePrice); togglePrice();
+    </script>
+}

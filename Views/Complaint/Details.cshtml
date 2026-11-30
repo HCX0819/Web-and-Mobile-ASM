@@ -1,0 +1,142 @@
+@model Complaint
+@{
+    ViewData["Title"] = "Complaint C" + Model.ComplaintId.ToString("D5");
+    bool admin = User.IsInRole(Roles.Admin);
+    bool resident = User.IsInRole(Roles.Resident);
+    bool tech = User.IsInRole(Roles.Technician);
+    string[] steps = [ComplaintStatus.New, ComplaintStatus.Assigned, ComplaintStatus.InProgress, ComplaintStatus.Resolved, ComplaintStatus.Closed];
+    int current = Array.IndexOf(steps, Model.Status);
+}
+<a href="@(tech ? Url.Action("Index", "Work") : Url.Action(admin ? "Admin" : "Mine"))" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Back</a>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>C@(Model.ComplaintId.ToString("D5")) &middot; @Model.Category</span>
+                <partial name="_StatusBadge" model="Model.Status" />
+            </div>
+            <div class="card-body">
+                @if (Model.Status != ComplaintStatus.Rejected)
+                {
+                    <div class="d-flex justify-content-between mb-4 small text-center">
+                        @for (int i = 0; i < steps.Length; i++)
+                        {
+                            <div class="flex-fill">
+                                <i class="bi @(i <= current ? "bi-check-circle-fill text-primary" : "bi-circle text-muted") fs-5"></i>
+                                <div class="@(i == current ? "fw-semibold" : "text-muted")">@StatusFlow.Label(steps[i])</div>
+                            </div>
+                        }
+                    </div>
+                }
+                <h1 class="h5">@Model.Title</h1>
+                <p class="text-muted small">Submitted @Model.CreatedAt.ToString("dd MMM yyyy, h:mm tt") by @Model.Resident.Name (@Model.Resident.Unit?.UnitNo)</p>
+                <p style="white-space:pre-line">@Model.Description</p>
+                @if (Model.PhotoFileName != null)
+                {
+                    <a href="~/uploads/complaints/@Model.PhotoFileName" target="_blank"><img src="~/uploads/complaints/@Model.PhotoFileName" class="rounded border" style="max-width:100%;max-height:340px" alt="Complaint photo" /></a>
+                }
+            </div>
+        </div>
+        @if (Model.Remarks != null)
+        {
+            <div class="card mt-3 @(Model.Status == ComplaintStatus.Rejected ? "border-danger" : "")">
+                <div class="card-header"><i class="bi bi-chat-left-text"></i> @(Model.Status == ComplaintStatus.Rejected ? "Reason for rejection" : "Latest remarks")</div>
+                <div class="card-body" style="white-space:pre-line">@Model.Remarks</div>
+            </div>
+        }
+        @if (Model.Rating != null)
+        {
+            <div class="card mt-3">
+                <div class="card-header">Resident feedback</div>
+                <div class="card-body">
+                    <div class="star-view fs-5">@for (int i = 1; i <= 5; i++) { <i class="bi @(i <= Model.Rating ? "bi-star-fill" : "bi-star")"></i> }</div>
+                    @if (Model.Feedback != null) { <p class="mb-0 mt-2">@Model.Feedback</p> }
+                </div>
+            </div>
+        }
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Person in charge</div>
+            <div class="card-body">
+                @if (Model.AssignedTo != null) { <div class="d-flex align-items-center gap-2"><span class="avatar">@Model.AssignedTo.Name[0]</span><div>@Model.AssignedTo.Name<br /><small class="text-muted">Technician</small></div></div> }
+                else { <span class="text-muted">Not assigned yet</span> }
+            </div>
+        </div>
+
+        @if (resident && Model.Status == ComplaintStatus.Resolved)
+        {
+            <div class="card mb-3 border-primary">
+                <div class="card-header">Is the problem fixed?</div>
+                <div class="card-body">
+                    <form asp-action="Feedback" method="post">
+                        <input type="hidden" name="ComplaintId" value="@Model.ComplaintId" />
+                        <label class="form-label d-block">Your rating</label>
+                        <div class="stars mb-2">
+                            @for (int i = 5; i >= 1; i--)
+                            {
+                                <input type="radio" name="Rating" id="star@(i)" value="@i" required /><label for="star@(i)" title="@i star(s)"><i class="bi bi-star-fill"></i></label>
+                            }
+                        </div>
+                        <textarea name="Feedback" class="form-control mb-2" rows="3" maxlength="300" placeholder="Comment (optional)"></textarea>
+                        <button class="btn btn-primary w-100">Submit feedback &amp; close</button>
+                    </form>
+                    <form asp-action="Reopen" asp-route-id="@Model.ComplaintId" method="post" class="mt-2" data-confirm="Reopen this complaint?">
+                        <button class="btn btn-link btn-sm p-0">Not fixed? Reopen the complaint</button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        @if (tech)
+        {
+            <a asp-controller="Work" asp-action="Complaint" asp-route-id="@Model.ComplaintId" class="btn btn-primary w-100"><i class="bi bi-pencil-square"></i> Update status</a>
+        }
+
+        @if (admin)
+        {
+            if (Model.Status is ComplaintStatus.New or ComplaintStatus.Assigned or ComplaintStatus.InProgress)
+            {
+                <div class="card mb-3">
+                    <div class="card-header">@(Model.AssignedTo == null ? "Assign technician" : "Reassign technician")</div>
+                    <div class="card-body">
+                        <form asp-action="Assign" method="post">
+                            <input type="hidden" name="Id" value="@Model.ComplaintId" />
+                            <select name="TechnicianId" class="form-select mb-2" asp-items="ViewBag.Technicians" required><option value="">-- Choose --</option></select>
+                            <textarea name="Remarks" class="form-control mb-2" rows="2" maxlength="1000" placeholder="Note for the resident (optional)"></textarea>
+                            <button class="btn btn-primary w-100">Assign</button>
+                        </form>
+                    </div>
+                </div>
+            }
+            if (Model.Status is ComplaintStatus.New or ComplaintStatus.Assigned)
+            {
+                <div class="card mb-3">
+                    <div class="card-header">Reject complaint</div>
+                    <div class="card-body">
+                        <form asp-action="UpdateStatus" method="post" data-confirm="Reject this complaint?">
+                            <input type="hidden" name="ComplaintId" value="@Model.ComplaintId" />
+                            <input type="hidden" name="Status" value="Rejected" />
+                            <textarea name="Remarks" class="form-control mb-2" rows="2" maxlength="1000" placeholder="Reason (required)" required></textarea>
+                            <button class="btn btn-outline-danger w-100">Reject</button>
+                        </form>
+                    </div>
+                </div>
+            }
+            if (Model.Status == ComplaintStatus.Resolved)
+            {
+                <form asp-action="UpdateStatus" method="post">
+                    <input type="hidden" name="ComplaintId" value="@Model.ComplaintId" />
+                    <input type="hidden" name="Status" value="Closed" />
+                    <button class="btn btn-outline-secondary w-100"><i class="bi bi-lock"></i> Close without feedback</button>
+                </form>
+            }
+        }
+    </div>
+</div>
+@section Scripts {
+    <script>
+        // AF-10: reload when this complaint changes.
+        document.addEventListener('cc:notify', e => { if ((e.detail.url || '').endsWith('/@Model.ComplaintId')) setTimeout(() => location.reload(), 1500); });
+    </script>
+}

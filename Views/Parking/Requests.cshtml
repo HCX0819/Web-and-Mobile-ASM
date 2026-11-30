@@ -1,0 +1,31 @@
+@model PagedList<ParkingRental>
+@{ ViewData["Title"] = "Rental requests"; bool isOwner = ViewBag.IsOwner; }
+<a asp-action="Mine" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Parking</a>
+<div class="page-head"><div><h1>Rental requests for my unit's lots</h1><p>@(isOwner ? "Approve or reject requests from other residents." : "Only the unit owner can approve or reject requests.")</p></div></div>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Lot</th><th>Renter</th><th>Period</th><th>Amount</th><th>Status</th><th class="text-end">Decision</th></tr></thead>
+        <tbody>
+            @foreach (var r in Model.Items)
+            {
+                decimal amount = (r.ParkingLot.MonthlyPrice ?? 0) * CondoCare.Controllers.ParkingController.Months(r.StartDate, r.EndDate);
+                <tr>
+                    <td class="fw-semibold">@r.ParkingLot.Zone-@r.ParkingLot.LotNo</td>
+                    <td>@r.Renter.Name <small class="text-muted">@r.Renter.Unit?.UnitNo</small></td>
+                    <td class="text-nowrap">@r.StartDate.ToString("dd MMM yyyy") - @r.EndDate.ToString("dd MMM yyyy")</td>
+                    <td>RM @amount.ToString("N2")</td>
+                    <td><partial name="_StatusBadge" model="r.Status" /></td>
+                    <td class="text-end text-nowrap">
+                        @if (r.Status == RentalStatus.Pending && isOwner)
+                        {
+                            <form asp-action="Approve" asp-route-id="@r.ParkingRentalId" method="post" class="d-inline"><button class="btn btn-sm btn-primary">Approve</button></form>
+                            <form asp-action="Reject" asp-route-id="@r.ParkingRentalId" method="post" class="d-inline" data-confirm="Reject this request?"><button class="btn btn-sm btn-outline-danger">Reject</button></form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="6"><div class="empty-state"><i class="bi bi-inbox"></i>No rental requests yet.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />

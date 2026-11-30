@@ -1,0 +1,42 @@
+@model List<User>
+@{
+    ViewData["Title"] = "Pending approvals";
+    HashSet<int> verified = ViewBag.Verified;
+    HashSet<int> withOwner = ViewBag.UnitsWithOwner;
+}
+<div class="page-head"><div><h1>Pending registrations</h1><p>An account becomes active after the resident verifies their email and you approve it.</p></div></div>
+<div class="table-card table-responsive">
+    <table class="table">
+        <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Unit</th><th>Email verified</th><th class="text-end">Decision</th></tr></thead>
+        <tbody>
+            @foreach (var u in Model)
+            {
+                bool ok = verified.Contains(u.UserId);
+                bool hasOwner = u.UnitId != null && withOwner.Contains(u.UnitId.Value);
+                <tr>
+                    <td class="fw-semibold">@u.Name</td>
+                    <td>@u.Email</td>
+                    <td>@(u.Phone ?? "-")</td>
+                    <td>@u.Unit?.UnitNo</td>
+                    <td>@if (ok) { <span class="text-success"><i class="bi bi-check-circle-fill"></i> Yes</span> } else { <span class="text-muted"><i class="bi bi-hourglass"></i> Not yet</span> }</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-2 align-items-center">
+                            <form asp-action="Approve" method="post" class="d-inline-flex gap-1">
+                                <input type="hidden" name="UserId" value="@u.UserId" />
+                                <select name="ResidentType" class="form-select form-select-sm" style="width:auto" disabled="@(!ok)">
+                                    <option value="Owner" disabled="@hasOwner">Owner@(hasOwner ? " (taken)" : "")</option>
+                                    <option value="Tenant" selected="@hasOwner">Tenant</option>
+                                </select>
+                                <button class="btn btn-sm btn-primary" disabled="@(!ok)"><i class="bi bi-check-lg"></i> Approve</button>
+                            </form>
+                            <form asp-action="Reject" asp-route-id="@u.UserId" method="post" data-confirm="Reject and remove the registration of @u.Name?">
+                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i> Reject</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="6"><div class="empty-state"><i class="bi bi-person-check"></i>No registrations are waiting for approval.</div></td></tr> }
+        </tbody>
+    </table>
+</div>

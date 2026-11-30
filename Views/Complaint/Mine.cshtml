@@ -1,0 +1,42 @@
+@model PagedList<Complaint>
+@{ ViewData["Title"] = "My complaints"; }
+<div class="page-head">
+    <div><h1>My complaints</h1><p>Report a problem and follow it until it is fixed.</p></div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Service" asp-action="Catalog" class="btn btn-outline-primary"><i class="bi bi-wrench-adjustable"></i> Request a service</a>
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New complaint</a>
+    </div>
+</div>
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-action="Mine" class="btn btn-sm @(ViewBag.Status == null ? "btn-primary" : "btn-light")">All</a>
+    @foreach (var s in ComplaintStatus.All)
+    {
+        <a asp-action="Mine" asp-route-status="@s" class="btn btn-sm @(ViewBag.Status == s ? "btn-primary" : "btn-light")">@StatusFlow.Label(s)</a>
+    }
+</div>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>No.</th><th>Title</th><th>Category</th><th>Submitted</th><th>Latest remark</th><th>Status</th></tr></thead>
+        <tbody id="complaintRows">
+            @foreach (var c in Model.Items)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@c.ComplaintId">C@(c.ComplaintId.ToString("D5"))</a></td>
+                    <td class="fw-semibold"><a asp-action="Details" asp-route-id="@c.ComplaintId" class="text-reset">@c.Title</a></td>
+                    <td>@c.Category</td>
+                    <td>@c.CreatedAt.ToString("dd MMM yyyy")</td>
+                    <td class="small text-muted">@(c.Remarks == null ? "-" : c.Remarks.Length > 60 ? c.Remarks[..60] + "..." : c.Remarks)</td>
+                    <td><partial name="_StatusBadge" model="c.Status" /></td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="6"><div class="empty-state"><i class="bi bi-tools"></i>No complaints.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="Model" />
+@section Scripts {
+    <script>
+        // AF-10: refresh the list when a status notification arrives.
+        document.addEventListener('cc:notify', () => $('#complaintRows').load(location.href + ' #complaintRows > *'));
+    </script>
+}

@@ -1,0 +1,94 @@
+@{ ViewData["Title"] = "Gate scanner"; }
+@Html.AntiForgeryToken()
+<div class="page-head">
+    <div><h1>Gate scanner</h1><p>Scan the visitor's QR pass with the webcam to check them in or out.</p></div>
+    <div class="d-flex gap-2">
+        <a asp-action="Expected" class="btn btn-outline-primary"><i class="bi bi-calendar-day"></i> Expected today</a>
+        <a asp-action="Inside" class="btn btn-outline-primary"><i class="bi bi-door-open"></i> Inside now</a>
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-camera-video"></i> Camera</span>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-primary" id="startBtn"><i class="bi bi-play-fill"></i> Start camera</button>
+                    <button class="btn btn-sm btn-light d-none" id="stopBtn"><i class="bi bi-stop-fill"></i> Stop</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="reader" class="mx-auto bg-light"></div>
+                <div class="text-muted small mt-2" id="camStatus">Press "Start camera" and allow camera access.</div>
+                <hr />
+                <form id="manualForm" class="d-flex gap-2">
+                    <input id="manualCode" class="form-control" placeholder="Or paste the pass code" autocomplete="off" />
+                    <button class="btn btn-outline-primary">Check</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div id="result" class="card">
+            <div class="card-body empty-state"><i class="bi bi-qr-code-scan"></i>Scan a pass to see the result here.</div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/lib/html5-qrcode/html5-qrcode.min.js"></script>
+    <script>
+        (function () {
+            const token = $('input[name="__RequestVerificationToken"]').val();
+            let scanner = null, busy = false, lastCode = '', lastTime = 0;
+
+            function show(r) {
+                const box = $('<div class="pass-result"></div>').addClass(r.canCheckIn || r.canCheckOut ? 'valid' : 'invalid');
+                box.append($('<h2 class="h5"></h2>').append($(`<i class="bi ${r.canCheckIn || r.canCheckOut ? 'bi-check-circle-fill text-success' : 'bi-x-octagon-fill text-danger'} me-2"></i>`)).append(document.createTextNode(r.message)));
+                if (r.found) {
+                    const dl = $('<dl class="dl-grid mt-3"></dl>');
+                    [['Visitor', r.visitorName], ['Vehicle', r.vehiclePlate || '-'], ['Visit date', r.visitDate], ['Host', `${r.host} (${r.unit || '-'})`], ['Status', r.status], ['Checked in', r.checkInTime || '-']]
+                        .forEach(([k, v]) => dl.append($('<dt></dt>').text(k), $('<dd></dd>').text(v)));
+                    box.append(dl);
+                    if (r.canCheckIn) box.append($('<button class="btn btn-success btn-lg w-100 mt-2"><i class="bi bi-box-arrow-in-right"></i> Check in</button>').on('click', () => act('CheckIn', r.visitorPassId)));
+                    if (r.canCheckOut) box.append($('<button class="btn btn-warning btn-lg w-100 mt-2"><i class="bi bi-box-arrow-right"></i> Check out</button>').on('click', () => act('CheckOut', r.visitorPassId)));
+                }
+                $('#result').empty().append($('<div class="card-body"></div>').append(box));
+            }
+
+            function lookup(code) {
+                if (busy) return;
+                busy = true;
+                $.getJSON('@Url.Action("Lookup")', { code }).done(show).always(() => busy = false);
+            }
+
+            function act(action, id) {
+                $.ajax({ url: '@Url.Action("Index")'.replace(/Index$/, '') + '/' + action + '/' + id, method: 'POST', headers: { RequestVerificationToken: token } })
+                    .done(res => {
+                        window.showToast(res.ok ? 'Done' : 'Not allowed', res.message);
+                        const box = $('<div class="pass-result"></div>').addClass(res.ok ? 'valid' : 'invalid');
+                        box.append($('<h2 class="h5"></h2>').text(res.message));
+                        $('#result').empty().append($('<div class="card-body"></div>').append(box));
+                    })
+                    .fail(() => window.showToast('Error', 'The request failed. Please try again.'));
+            }
+
+            $('#startBtn').on('click', () => {
+                scanner = new Html5Qrcode('reader');
+                scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 240 } }, code => {
+                    // Ignore the same code read again within 4 seconds.
+                    if (code === lastCode && Date.now() - lastTime < 4000) return;
+                    lastCode = code; lastTime = Date.now();
+                    lookup(code);
+                }).then(() => {
+                    $('#startBtn').addClass('d-none'); $('#stopBtn').removeClass('d-none');
+                    $('#camStatus').text('Camera on. Hold the QR code in the box.');
+                }).catch(err => $('#camStatus').text('Camera could not start: ' + err));
+            });
+            $('#stopBtn').on('click', () => scanner && scanner.stop().then(() => {
+                $('#stopBtn').addClass('d-none'); $('#startBtn').removeClass('d-none');
+                $('#camStatus').text('Camera stopped.');
+            }));
+            $('#manualForm').on('submit', e => { e.preventDefault(); const c = $('#manualCode').val().trim(); if (c) lookup(c); });
+        })();
+    </script>
+}

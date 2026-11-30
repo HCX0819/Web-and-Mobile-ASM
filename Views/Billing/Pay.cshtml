@@ -1,0 +1,28 @@
+@model Invoice
+@{ ViewData["Title"] = "Pay " + Model.InvoiceNo; bool stripe = ViewBag.StripeReady; }
+<a asp-action="Details" asp-route-id="@Model.InvoiceId" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> @Model.InvoiceNo</a>
+<div class="card mx-auto" style="max-width:520px">
+    <div class="card-body p-4">
+        <h1 class="h4">Pay invoice</h1>
+        <p class="text-muted">@InvoiceService.Describe(Model)</p>
+        <div class="bg-light rounded p-3 d-flex justify-content-between align-items-center mb-4">
+            <span>@Model.InvoiceNo<br /><small class="text-muted">Due @Model.DueDate.ToString("dd MMM yyyy")</small></span>
+            <span class="h3 mb-0">RM @Model.Amount.ToString("N2")</span>
+        </div>
+        @if (stripe)
+        {
+            <form asp-action="Checkout" asp-route-id="@Model.InvoiceId" method="post">
+                <button class="btn btn-primary btn-lg w-100"><i class="bi bi-credit-card"></i> Pay with card (Stripe)</button>
+            </form>
+            <small class="text-muted d-block mt-2 text-center">Test mode. Use card 4242 4242 4242 4242, any future date and any CVC.</small>
+        }
+        else
+        {
+            <div class="alert alert-warning small"><i class="bi bi-info-circle"></i> Stripe test keys are not configured, so this is a simulated test payment. No money is charged.</div>
+            <form asp-action="PayTest" asp-route-id="@Model.InvoiceId" method="post">
+                <button class="btn btn-primary btn-lg w-100"><i class="bi bi-credit-card"></i> Complete test payment</button>
+            </form>
+        }
+        <p class="small text-muted mt-3 mb-0"><i class="bi bi-shield-lock"></i> The amount is taken from the invoice on the server. A receipt is emailed after payment.</p>
+    </div>
+</div>

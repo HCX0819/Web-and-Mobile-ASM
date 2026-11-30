@@ -1,0 +1,48 @@
+@model RequestUpdateVM
+@{
+    ServiceRequest r = ViewBag.Request;
+    string[] next = ViewBag.Next;
+    ViewData["Title"] = "Update service job";
+}
+<a asp-action="Index" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> My work</a>
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between"><span>S@(r.ServiceRequestId.ToString("D5")) &middot; @r.Service.Name</span><partial name="_StatusBadge" model="r.Status" /></div>
+            <div class="card-body">
+                <dl class="dl-grid">
+                    <dt>Unit</dt><dd>@r.Resident.Unit?.UnitNo</dd>
+                    <dt>Resident</dt><dd>@r.Resident.Name @(r.Resident.Phone != null ? "· " + r.Resident.Phone : "")</dd>
+                    <dt>Scheduled</dt><dd>@r.PreferredDate.ToString("dddd, dd MMM yyyy") at @r.PreferredTime.ToString("h:mm tt")</dd>
+                    <dt>Remarks</dt><dd style="white-space:pre-line">@(r.Remarks ?? "-")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Update status</div>
+            <div class="card-body">
+                @if (next.Length == 0)
+                {
+                    <p class="text-muted mb-0">This job is finished.</p>
+                }
+                else
+                {
+                    <form asp-action="Service" asp-route-id="@r.ServiceRequestId" method="post" novalidate>
+                        <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+                        <input type="hidden" asp-for="ServiceRequestId" />
+                        <label asp-for="Status" class="form-label"></label>
+                        <select asp-for="Status" class="form-select mb-3">
+                            @foreach (var s in next) { <option value="@s">@StatusFlow.Label(s)</option> }
+                        </select>
+                        <label asp-for="Remarks" class="form-label">Remarks</label>
+                        <textarea asp-for="Remarks" class="form-control" rows="4" data-counter="300"></textarea>
+                        <button class="btn btn-primary mt-3"><i class="bi bi-save"></i> Save update</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

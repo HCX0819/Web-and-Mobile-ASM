@@ -1,0 +1,49 @@
+@model Facility
+@{ ViewData["Title"] = Model.Name; List<BlockedSlot> blocked = ViewBag.Blocked; }
+<a asp-action="Index" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> All facilities</a>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card overflow-hidden">
+            <partial name="_Photo" model='("facilities", Model.PhotoFileName, "bi-grid")' />
+            <div class="card-body">
+                <h1 class="h4">@Model.Name</h1>
+                <p class="text-muted">@Model.Category</p>
+                <p style="white-space:pre-line">@Model.Description</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-header">Booking information</div>
+            <div class="card-body">
+                <dl class="dl-grid">
+                    <dt>Opening hours</dt><dd>@Model.OpenTime.ToString("h:mm tt") - @Model.CloseTime.ToString("h:mm tt")</dd>
+                    <dt>Fee</dt><dd>@(Model.Fee > 0 ? "RM " + Model.Fee.ToString("N2") + " per booking" : "Free")</dd>
+                    <dt>Approval</dt><dd>@(Model.RequiresApproval ? "Required by the office" : "Not required")</dd>
+                    <dt>Daily limit</dt><dd>@Model.MaxBookingsPerDay booking(s) per resident per day</dd>
+                    <dt>Cancellation</dt><dd>Up to 24 hours before the start time</dd>
+                </dl>
+                @if (User.IsInRole(Roles.Resident))
+                {
+                    <a asp-controller="Booking" asp-action="Book" asp-route-id="@Model.FacilityId" class="btn btn-primary w-100 mt-3"><i class="bi bi-calendar-plus"></i> Check availability &amp; book</a>
+                }
+                else
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.FacilityId" class="btn btn-outline-primary w-100 mt-3"><i class="bi bi-pencil"></i> Edit facility</a>
+                }
+            </div>
+        </div>
+        @if (blocked.Count > 0)
+        {
+            <div class="card">
+                <div class="card-header"><i class="bi bi-cone-striped"></i> Upcoming maintenance</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var s in blocked)
+                    {
+                        <li class="list-group-item small"><strong>@s.Date.ToString("ddd, dd MMM")</strong> @s.StartTime.ToString("h:mm tt") - @s.EndTime.ToString("h:mm tt")<br /><span class="text-muted">@s.Reason</span></li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+</div>

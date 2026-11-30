@@ -1,0 +1,56 @@
+@model RegisterVM
+@{ ViewData["Title"] = "Register"; }
+<div class="auth-card wide">
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <h1 class="h4 mb-1">Resident registration</h1>
+            <p class="text-muted mb-4">You need the registration code for your unit. Ask the management office if you do not have it.</p>
+            <form asp-action="Register" method="post" novalidate>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Name" class="form-label">Full name</label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Phone" class="form-label"></label>
+                        <input asp-for="Phone" class="form-control" placeholder="012-3456789" />
+                        <span asp-validation-for="Phone" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="UnitId" class="form-label"></label>
+                        <select asp-for="UnitId" asp-items="ViewBag.Units" class="form-select">
+                            <option value="">-- Select your unit --</option>
+                        </select>
+                        <span asp-validation-for="UnitId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="RegistrationCode" class="form-label"></label>
+                        <input asp-for="RegistrationCode" class="form-control text-uppercase" placeholder="e.g. A0101-K7Q2" />
+                        <span asp-validation-for="RegistrationCode" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ConfirmPassword" class="form-label"></label>
+                        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12"><small class="text-muted">At least 8 characters, with upper case, lower case and a digit.</small></div>
+                </div>
+                <button class="btn btn-primary w-100 mt-4">Register</button>
+            </form>
+        </div>
+    </div>
+    <p class="text-center mt-3 text-muted">Already registered? <a asp-action="Login">Log in</a></p>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

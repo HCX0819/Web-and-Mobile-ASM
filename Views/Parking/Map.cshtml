@@ -1,0 +1,72 @@
+@{ ViewData["Title"] = "Parking map"; }
+<a asp-action="Index" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Parking lots</a>
+<div class="page-head">
+    <div><h1>Parking map</h1><p>Live status of every lot. Click a lot for details. Refreshes every 15 seconds.</p></div>
+    <small class="text-muted" id="updated"></small>
+</div>
+<div class="d-flex flex-wrap gap-3 mb-3 small">
+    <span><span class="lot Available d-inline-block px-2 py-0">&nbsp;</span> Available</span>
+    <span><span class="lot Assigned d-inline-block px-2 py-0">&nbsp;</span> Assigned to a unit</span>
+    <span><span class="lot Rented d-inline-block px-2 py-0">&nbsp;</span> Rented out</span>
+    <span><span class="lot UnderMaintenance d-inline-block px-2 py-0">&nbsp;</span> Under maintenance</span>
+    <span><span class="lot visitor d-inline-block px-2 py-0" style="background:#fff">&nbsp;</span> Visitor lot</span>
+</div>
+<div class="row g-3" id="summary"></div>
+<div id="zones" class="mt-3"><div class="text-muted">Loading...</div></div>
+
+<div class="modal fade" id="lotModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="lotTitle"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body"><dl class="dl-grid" id="lotBody"></dl></div>
+            <div class="modal-footer"><a class="btn btn-primary" id="lotEdit">Edit / assign</a></div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        (function () {
+            let lots = [];
+            const modal = new bootstrap.Modal('#lotModal');
+            const label = s => s.replace(/([a-z])([A-Z])/g, '$1 $2');
+
+            function render() {
+                const zones = [...new Set(lots.map(l => l.zone))];
+                const counts = s => lots.filter(l => l.display === s).length;
+                $('#summary').html('');
+                [['Available', 'bi-check-circle'], ['Assigned', 'bi-house'], ['Rented', 'bi-key'], ['UnderMaintenance', 'bi-cone-striped']].forEach(([s, icon]) => {
+                    $('#summary').append(`<div class="col-6 col-md-3"><div class="stat"><div class="icon"><i class="bi ${icon}"></i></div><div><div class="value">${counts(s)}</div><div class="label">${label(s)}</div></div></div></div>`);
+                });
+                const $z = $('#zones').empty();
+                zones.forEach(z => {
+                    const card = $('<div class="card mb-3"><div class="card-header"></div><div class="card-body"><div class="lot-grid"></div></div></div>');
+                    const inZone = lots.filter(l => l.zone === z);
+                    card.find('.card-header').text(`Zone ${z} (${inZone.length} lots, ${inZone.filter(l => l.display === 'Available').length} available)`);
+                    inZone.forEach(l => {
+                        const el = $('<div class="lot"></div>').addClass(l.display).toggleClass('visitor', l.type === 'Visitor').attr('data-id', l.id);
+                        el.text(l.lotNo).append($('<small></small>').text(l.unit || (l.type === 'Visitor' ? 'Visitor' : label(l.display))));
+                        card.find('.lot-grid').append(el);
+                    });
+                    $z.append(card);
+                });
+                $('#updated').text('Updated ' + new Date().toLocaleTimeString());
+            }
+
+            function load() { $.getJSON('@Url.Action("MapData")', data => { lots = data; render(); }); }
+
+            $('#zones').on('click', '.lot', function () {
+                const l = lots.find(x => x.id === +$(this).data('id'));
+                $('#lotTitle').text(`Lot ${l.zone}-${l.lotNo}`);
+                const rows = [['Type', l.type], ['Status', label(l.display)], ['Unit', l.unit || '-'],
+                    ['For rent', l.forRent ? `RM ${Number(l.price).toFixed(2)} / month` : 'No'], ['Renter', l.renter || '-'], ['Rental ends', l.rentalEnd || '-']];
+                const body = $('#lotBody').empty();
+                rows.forEach(([k, v]) => body.append($('<dt></dt>').text(k), $('<dd></dd>').text(v)));
+                $('#lotEdit').attr('href', '@Url.Action("Edit")/' + l.id);
+                modal.show();
+            });
+
+            load();
+            setInterval(load, 15000);
+        })();
+    </script>
+}

@@ -1,0 +1,22 @@
+# Build output (recreated on every build)
+bin/
+obj/
+
+# Visual Studio settings and cache (personal to each computer)
+.vs/
+*.user
+*.suo
+UpgradeLog*.htm
+Backup*/
+
+# Database files (each member creates their own with: dotnet run -- --seed)
+*.mdf
+*.ldf
+
+# Emails saved by the app when no SMTP server is set
+App_Data/Emails/
+
+# Photos uploaded while testing (keep the empty folders through .gitkeep)
+wwwroot/uploads/**/*
+!wwwroot/uploads/**/
+!wwwroot/uploads/**/.gitkeep

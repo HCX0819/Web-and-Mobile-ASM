@@ -1,0 +1,44 @@
+@model List<Facility>
+@{ ViewData["Title"] = "Facilities"; }
+<div class="page-head">
+    <div><h1>Manage facilities</h1><p>Set opening hours, fees, approval and booking limits, and block time for maintenance.</p></div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New facility</a>
+</div>
+<form method="get" class="filter-bar row g-2" data-autosubmit>
+    <div class="col-md-6"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search facility name" /></div>
+    <div class="col-md-4">
+        <select name="category" class="form-select">
+            <option value="">All categories</option>
+            @foreach (var c in Lists.FacilityCategories) { <option selected="@(ViewBag.Category == c)">@c</option> }
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+</form>
+<div class="table-card table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th></th><th>Name</th><th>Category</th><th>Hours</th><th>Fee</th><th>Approval</th><th>Limit/day</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+            @foreach (var f in Model)
+            {
+                <tr>
+                    <td>@if (f.PhotoFileName != null) { <img src="~/uploads/facilities/@f.PhotoFileName" class="thumb" alt="" /> } else { <span class="thumb d-inline-flex align-items-center justify-content-center bg-light text-muted"><i class="bi bi-image"></i></span> }</td>
+                    <td class="fw-semibold"><a asp-action="Details" asp-route-id="@f.FacilityId">@f.Name</a></td>
+                    <td>@f.Category</td>
+                    <td class="text-nowrap">@f.OpenTime.ToString("h:mm tt") - @f.CloseTime.ToString("h:mm tt")</td>
+                    <td>@(f.Fee > 0 ? "RM " + f.Fee.ToString("N2") : "Free")</td>
+                    <td>@(f.RequiresApproval ? "Yes" : "No")</td>
+                    <td>@f.MaxBookingsPerDay</td>
+                    <td><partial name="_StatusBadge" model='f.IsActive ? "Active" : "Inactive"' /></td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Blocked" asp-route-id="@f.FacilityId" class="btn btn-sm btn-light" title="Block time for maintenance"><i class="bi bi-cone-striped"></i></a>
+                        <a asp-action="Edit" asp-route-id="@f.FacilityId" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil"></i></a>
+                        <form asp-action="Delete" asp-route-id="@f.FacilityId" method="post" class="d-inline" data-confirm="Delete @f.Name?">
+                            <button class="btn btn-sm btn-light text-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="9"><div class="empty-state"><i class="bi bi-grid"></i>No facilities found.</div></td></tr> }
+        </tbody>
+    </table>
+</div>
