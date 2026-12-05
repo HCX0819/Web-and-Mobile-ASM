@@ -1,0 +1,134 @@
+@* Feed view (Facebook-style): one column of posts with the latest comments and a comment box. *@
+@model List<CommunityPost>
+@{
+    int me = User.GetUserId();
+    string myInitial = User.Identity?.Name?.FirstOrDefault().ToString() ?? "?";
+    // Comments posted from the feed come back to the same page, scrolled to the post.
+    string returnUrl = Context.Request.Path + Context.Request.QueryString;
+
+    string Ago(DateTime t)
+    {
+        var d = DateTime.Now - t;
+        if (d.TotalMinutes < 1) return "Just now";
+        if (d.TotalHours < 1) return $"{(int)d.TotalMinutes}m";
+        if (d.TotalDays < 1) return $"{(int)d.TotalHours}h";
+        if (d.TotalDays < 7) return $"{(int)d.TotalDays}d";
+        return t.ToString(t.Year == DateTime.Now.Year ? "dd MMM" : "dd MMM yyyy");
+    }
+    // A few avatar colours so neighbours are easy to tell apart.
+    string Tone(int userId) => "tone-" + userId % 6;
+}
+<div class="feed">
+    <div class="feed-card feed-composer">
+        <div class="d-flex align-items-center gap-2">
+            <span class="avatar avatar-lg @Tone(me)">@myInitial</span>
+            <a asp-action="Create" class="composer-pill">What would you like to share with your neighbours?</a>
+        </div>
+        <div class="composer-actions">
+            <a asp-action="Create" asp-route-type="Sell"><i class="bi bi-tag-fill text-primary"></i> Sell</a>
+            <a asp-action="Create" asp-route-type="Giveaway"><i class="bi bi-gift-fill text-success"></i> Give away</a>
+            <a asp-action="Create" asp-route-type="Request"><i class="bi bi-question-circle-fill text-info"></i> Request</a>
+        </div>
+    </div>
+
+    @foreach (var p in Model)
+    {
+        var comments = p.Comments.OrderBy(c => c.CreatedAt).ToList();
+        bool mine = p.UserId == me;
+        bool open = p.Status == "Open";
+        string details = Url.Action("Details", new { id = p.CommunityPostId })!;
+        bool longText = p.Description.Length > 220 || p.Description.Count(ch => ch == '\n') >= 4;
+
+        <article class="feed-card feed-post" id="post-@p.CommunityPostId">
+            <header class="post-head">
+                <span class="avatar avatar-lg @Tone(p.UserId)">@p.User.Name[0]</span>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="fw-semibold lh-sm text-truncate">@p.User.Name</div>
+                    <div class="post-meta">
+                        <span title="@p.CreatedAt.ToString("dd MMM yyyy, h:mm tt")">@Ago(p.CreatedAt)</span>
+                        @if (p.User.Unit != null) { <text>&middot; Unit @p.User.Unit.UnitNo</text> }
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                    @if (!open) { <partial name="_StatusBadge" model="p.Status" /> }
+                    <span class="badge text-bg-@(p.Type == "Sell" ? "primary" : p.Type == "Giveaway" ? "success" : "info")">@p.Type</span>
+                </div>
+            </header>
+
+            <div class="post-body">
+                <a href="@details" class="post-title">@p.Title</a>
+                @if (p.Price != null) { <div class="post-price">RM @p.Price.Value.ToString("N2")</div> }
+                <p class="post-text">@p.Description</p>
+                @if (longText) { <a href="@details" class="see-more">See more</a> }
+            </div>
+
+            @if (!string.IsNullOrEmpty(p.PhotoFileName))
+            {
+                <a href="@details" class="d-block"><img src="~/uploads/posts/@p.PhotoFileName" class="feed-photo" alt="@p.Title" loading="lazy" /></a>
+            }
+
+            <div class="post-stats">
+                @if (comments.Count > 0)
+                {
+                    <a href="@details#comments">@comments.Count @(comments.Count == 1 ? "comment" : "comments")</a>
+                }
+                else
+                {
+                    <span>No comments yet</span>
+                }
+            </div>
+
+            <div class="feed-actions">
+                @if (open)
+                {
+                    <button type="button" data-focus-comment="#comment-@p.CommunityPostId"><i class="bi bi-chat-square-text"></i> Comment</button>
+                }
+                else
+                {
+                    <a href="@details"><i class="bi bi-eye"></i> View post</a>
+                }
+                @if (mine)
+                {
+                    <a asp-action="Edit" asp-route-id="@p.CommunityPostId"><i class="bi bi-pencil"></i> Edit</a>
+                }
+                else
+                {
+                    <a asp-controller="Message" asp-action="Chat" asp-route-id="@p.UserId"><i class="bi bi-chat-dots"></i> Message</a>
+                }
+            </div>
+
+            <div class="feed-comments">
+                @if (comments.Count > 2)
+                {
+                    <a href="@details#comments" class="view-all">View all @comments.Count comments</a>
+                }
+                @foreach (var c in comments.TakeLast(2))
+                {
+                    <div class="feed-comment">
+                        <span class="avatar @Tone(c.UserId)">@c.User.Name[0]</span>
+                        <div class="min-w-0">
+                            <div class="comment-bubble"><strong>@c.User.Name</strong><span>@c.Text</span></div>
+                            <small class="comment-time" title="@c.CreatedAt.ToString("dd MMM yyyy, h:mm tt")">@Ago(c.CreatedAt)</small>
+                        </div>
+                    </div>
+                }
+                @if (open)
+                {
+                    <form asp-action="Comment" method="post" class="feed-comment-form">
+                        <input type="hidden" name="CommunityPostId" value="@p.CommunityPostId" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <span class="avatar @Tone(me)">@myInitial</span>
+                        <div class="comment-input">
+                            <input id="comment-@p.CommunityPostId" name="Text" class="form-control" placeholder="Write a comment..." maxlength="300" required autocomplete="off" aria-label="Write a comment on @p.Title" />
+                            <button class="btn" aria-label="Post comment"><i class="bi bi-send-fill"></i></button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <small class="text-muted">Comments are closed for this post.</small>
+                }
+            </div>
+        </article>
+    }
+</div>

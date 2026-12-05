@@ -785,6 +785,11 @@ namespace CondoCare.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("VisitorPhone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.HasKey("VisitorPassId");
 
                     b.HasIndex("QrCode")

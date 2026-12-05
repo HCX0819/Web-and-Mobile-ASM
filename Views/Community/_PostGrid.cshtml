@@ -1,0 +1,34 @@
+@* Grid view (Instagram-style): square tiles; text-only posts get a coloured tile with the title. *@
+@model List<CommunityPost>
+@if (Model.Count > 0)
+{
+    <div class="ig-grid">
+        @foreach (var p in Model)
+        {
+            string icon = p.Type == "Sell" ? "bi-tag-fill" : p.Type == "Giveaway" ? "bi-gift-fill" : "bi-question-circle-fill";
+            bool hasPhoto = !string.IsNullOrEmpty(p.PhotoFileName);
+            string tone = hasPhoto ? "" : "text-" + p.Type.ToLowerInvariant();
+
+            <a asp-action="Details" asp-route-id="@p.CommunityPostId" class="ig-tile @tone @(p.Status == "Closed" ? "closed" : "")">
+                @if (hasPhoto)
+                {
+                    <img src="~/uploads/posts/@p.PhotoFileName" alt="" loading="lazy" />
+                }
+                else
+                {
+                    <span class="ig-text"><strong>@p.Title</strong><small>@p.User.Name</small></span>
+                }
+                <span class="ig-type" title="@p.Type"><i class="bi @icon"></i></span>
+                @if (p.Price != null)
+                {
+                    <span class="ig-price">RM @p.Price.Value.ToString(p.Price.Value % 1 == 0 ? "N0" : "N2")</span>
+                }
+                @if (p.Status == "Closed") { <span class="ig-closed">Closed</span> }
+                <span class="ig-overlay">
+                    <span class="ig-overlay-title">@p.Title</span>
+                    <span><i class="bi bi-chat-fill"></i> @p.Comments.Count</span>
+                </span>
+            </a>
+        }
+    </div>
+}

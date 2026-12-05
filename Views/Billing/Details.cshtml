@@ -59,7 +59,7 @@
                 @foreach (var p in Model.Payments)
                 {
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <div><strong>@p.ReceiptNo</strong><br /><small class="text-muted">@p.PaidAt.ToString("dd MMM yyyy, h:mm tt") &middot; @p.Method</small></div>
+                        <div><strong>@p.ReceiptNo</strong><br /><small class="text-muted">@p.PaidAt.ToString("dd MMM yyyy, h:mm tt") &middot; @PaymentMethod.Name(p.Method)</small></div>
                         <div class="text-end">RM @p.Amount.ToString("N2")<br /><a asp-action="ReceiptPdf" asp-route-id="@p.PaymentId" class="small"><i class="bi bi-download"></i> Receipt</a></div>
                     </li>
                 }

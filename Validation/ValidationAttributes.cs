@@ -85,6 +85,7 @@ public class NotEqualToAttribute(string otherProperty) : ValidationAttribute, IC
 }
 
 // Required when another property has a given value (price required for Sell posts).
+// Several values can be given, separated by "|" (card details required for Credit|Debit payments).
 [AttributeUsage(AttributeTargets.Property)]
 public class RequiredIfAttribute(string otherProperty, string otherValue) : ValidationAttribute, IClientModelValidator
 {
@@ -95,7 +96,7 @@ public class RequiredIfAttribute(string otherProperty, string otherValue) : Vali
     {
         var other = context.ObjectType.GetProperty(OtherProperty)?.GetValue(context.ObjectInstance)?.ToString();
         bool empty = value == null || (value is string s && string.IsNullOrWhiteSpace(s));
-        return other == OtherValue && empty
+        return other != null && OtherValue.Split('|').Contains(other) && empty
             ? new ValidationResult(ErrorMessage ?? $"{context.DisplayName} is required.")
             : ValidationResult.Success;
     }
@@ -125,6 +126,46 @@ public class PhotoFileAttribute : ValidationAttribute, IClientModelValidator
         ClientHelper.Add(context, "data-val-photofile", "The photo must be a JPG or PNG image of 2 MB or smaller.");
         ClientHelper.Add(context, "data-val-photofile-maxbytes", UploadService.MaxBytes.ToString());
         ClientHelper.Add(context, "accept", ".jpg,.jpeg,.png");
+    }
+}
+
+// Card number for the mock payment (AF-14): a 16-digit Visa or Mastercard number that passes the Luhn check.
+[AttributeUsage(AttributeTargets.Property)]
+public class CardNumberAttribute : ValidationAttribute, IClientModelValidator
+{
+    protected override ValidationResult? IsValid(object? value, ValidationContext context) =>
+        value is string s && !string.IsNullOrWhiteSpace(s) && !PaymentService.IsValidCardNumber(s)
+            ? new ValidationResult(ErrorMessage ?? "Enter a valid 16-digit Visa or Mastercard number.")
+            : ValidationResult.Success;
+
+    public void AddValidation(ClientModelValidationContext context)
+    {
+        ClientHelper.Add(context, "data-val", "true");
+        ClientHelper.Add(context, "data-val-cardnumber", ErrorMessage ?? "Enter a valid 16-digit Visa or Mastercard number.");
+    }
+}
+
+// Card expiry date as MM/YY: this month or later, and at most 20 years ahead.
+[AttributeUsage(AttributeTargets.Property)]
+public class CardExpiryAttribute : ValidationAttribute, IClientModelValidator
+{
+    protected override ValidationResult? IsValid(object? value, ValidationContext context)
+    {
+        if (value is not string s || string.IsNullOrWhiteSpace(s)) return ValidationResult.Success;
+        var m = Regex.Match(s.Replace(" ", ""), @"^(0[1-9]|1[0-2])/(\d{2})$");
+        if (!m.Success) return new ValidationResult(ErrorMessage ?? "Enter the expiry date as MM/YY, for example 08/29.");
+
+        int months = (2000 + int.Parse(m.Groups[2].Value)) * 12 + int.Parse(m.Groups[1].Value);
+        int now = DateTime.Now.Year * 12 + DateTime.Now.Month;
+        return months < now ? new ValidationResult("This card has expired.")
+            : months > now + 240 ? new ValidationResult(ErrorMessage ?? "Enter a valid expiry date.")
+            : ValidationResult.Success;
+    }
+
+    public void AddValidation(ClientModelValidationContext context)
+    {
+        ClientHelper.Add(context, "data-val", "true");
+        ClientHelper.Add(context, "data-val-cardexpiry", ErrorMessage ?? "Enter a valid expiry date (MM/YY) that has not passed.");
     }
 }
 

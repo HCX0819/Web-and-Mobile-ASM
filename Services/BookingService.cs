@@ -11,6 +11,7 @@ public class BookingService(CondoCareContext db, InvoiceService invoices, Bookin
 {
     public const int CancelCutoffHours = 24;
     public const int MaxDaysAhead = 30;
+    public const int MaxHoursPerBooking = 2;
 
     private static bool Overlaps(TimeOnly s1, TimeOnly e1, TimeOnly s2, TimeOnly e2) => s1 < e2 && s2 < e1;
 
@@ -55,6 +56,7 @@ public class BookingService(CondoCareContext db, InvoiceService invoices, Bookin
 
         if (!facility.IsActive) errors.Add("This facility is not available for booking.");
         if (end <= start) errors.Add("End time must be after start time.");
+        else if (end - start > TimeSpan.FromHours(MaxHoursPerBooking)) errors.Add($"A booking can be at most {MaxHoursPerBooking} hours long.");
         if (date < today || date > today.AddDays(MaxDaysAhead)) errors.Add($"Date must be between today and {MaxDaysAhead} days from today.");
         if (date.ToDateTime(start) < DateTime.Now) errors.Add("The start time has already passed.");
         if (start < facility.OpenTime || end > facility.CloseTime)

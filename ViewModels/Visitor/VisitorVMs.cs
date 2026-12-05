@@ -9,6 +9,10 @@ public class VisitorPassVM
     [Display(Name = "Visitor name")]
     public string VisitorName { get; set; } = "";
 
+    [Required(ErrorMessage = "Enter the visitor's phone number."), MyPhone, MaxLength(20)]
+    [Display(Name = "Visitor phone number")]
+    public string VisitorPhone { get; set; } = "";
+
     [VehiclePlate, MaxLength(15)]
     [Display(Name = "Vehicle plate (optional)")]
     public string? VehiclePlate { get; set; }
@@ -27,6 +31,7 @@ public class PassCheckResult
     public string Message { get; set; } = "";
     public int? VisitorPassId { get; set; }
     public string? VisitorName { get; set; }
+    public string? VisitorPhone { get; set; }
     public string? VehiclePlate { get; set; }
     public string? VisitDate { get; set; }
     public string? Host { get; set; }

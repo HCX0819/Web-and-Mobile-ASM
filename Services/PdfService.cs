@@ -78,7 +78,7 @@ public class PdfService
         Field(c, "Unit", payment.Invoice.Unit.UnitNo);
         Field(c, "Received from", payment.Invoice.Payer?.Name ?? "Unit owner");
         Field(c, "Payment date", payment.PaidAt.ToString("dd MMM yyyy, h:mm tt"));
-        Field(c, "Method", payment.Method);
+        Field(c, "Method", PaymentMethod.Name(payment.Method));
         Field(c, "For", InvoiceService.Describe(payment.Invoice));
         c.Item().PaddingTop(16).Background("#F0FDFA").Padding(12).Row(r =>
         {

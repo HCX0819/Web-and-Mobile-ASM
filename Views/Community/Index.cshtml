@@ -1,13 +1,35 @@
 @model PagedList<CommunityPost>
-@{ ViewData["Title"] = "Community board"; }
+@{
+    ViewData["Title"] = "Community board";
+    string view = ViewBag.View ?? "feed";
+
+    // Same filters and search, different layout; starts again from page 1.
+    string ViewLink(string v)
+    {
+        var query = Context.Request.Query.Where(q => q.Key is not ("page" or "view"))
+            .Select(q => $"{Uri.EscapeDataString(q.Key)}={Uri.EscapeDataString(q.Value.ToString())}").ToList();
+        query.Add("view=" + v);
+        return Context.Request.Path + "?" + string.Join("&", query);
+    }
+    var layouts = new[] { ("feed", "bi-view-list", "Feed"), ("grid", "bi-grid-3x3-gap", "Grid"), ("market", "bi-shop", "Market") };
+}
 <div class="page-head">
     <div><h1>Community board</h1><p>Buy, sell, give away or ask for items from your neighbours.</p></div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="btn-group view-switch" role="group" aria-label="Board layout">
+            @foreach (var (key, icon, label) in layouts)
+            {
+                <a href="@ViewLink(key)" class="btn @(view == key ? "active" : "")" aria-current="@(view == key ? "page" : null)" title="@label view">
+                    <i class="bi @icon"></i><span class="d-none d-sm-inline ms-1">@label</span>
+                </a>
+            }
+        </div>
         <a asp-action="Mine" class="btn btn-outline-primary">My posts</a>
         <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New post</a>
     </div>
 </div>
 <form method="get" class="filter-bar row g-2" data-autosubmit>
+    <input type="hidden" name="view" value="@view" />
     <div class="col-md-5"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search posts" /></div>
     <div class="col-md-3">
         <select name="type" class="form-select">
@@ -24,24 +46,17 @@
     </div>
     <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button></div>
 </form>
-<div class="row g-3">
-    @foreach (var p in Model.Items)
-    {
-        <div class="col-sm-6 col-xl-4">
-            <a asp-action="Details" asp-route-id="@p.CommunityPostId" class="card h-100 overflow-hidden text-decoration-none text-reset">
-                <partial name="_Photo" model='("posts", p.PhotoFileName, p.Type == "Sell" ? "bi-tag" : p.Type == "Giveaway" ? "bi-gift" : "bi-question-circle")' />
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start gap-2">
-                        <span class="badge text-bg-@(p.Type == "Sell" ? "primary" : p.Type == "Giveaway" ? "success" : "info")">@p.Type</span>
-                        @if (p.Status == "Closed") { <partial name="_StatusBadge" model="p.Status" /> }
-                    </div>
-                    <h2 class="h6 mt-2 mb-1">@p.Title</h2>
-                    @if (p.Price != null) { <div class="fw-bold text-primary">RM @p.Price.Value.ToString("N2")</div> }
-                    <small class="text-muted d-block mt-1">@p.User.Name &middot; @p.CreatedAt.ToString("dd MMM") &middot; <i class="bi bi-chat"></i> @p.Comments.Count</small>
-                </div>
-            </a>
-        </div>
-    }
-</div>
+@switch (view)
+{
+    case "grid":
+        <partial name="_PostGrid" model="Model.Items" />
+        break;
+    case "market":
+        <partial name="_PostCards" model="Model.Items" />
+        break;
+    default:
+        <partial name="_PostFeed" model="Model.Items" />
+        break;
+}
 @if (Model.Items.Count == 0) { <div class="empty-state"><i class="bi bi-shop"></i>No posts found.</div> }
 <partial name="_Pagination" model="Model" />

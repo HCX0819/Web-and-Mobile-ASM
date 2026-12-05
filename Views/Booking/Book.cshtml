@@ -6,7 +6,7 @@
 }
 <a asp-controller="Facility" asp-action="Details" asp-route-id="@f.FacilityId" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> @f.Name</a>
 <div class="page-head">
-    <div><h1>Book @f.Name</h1><p>@f.OpenTime.ToString("h:mm tt") - @f.CloseTime.ToString("h:mm tt") &middot; @(f.Fee > 0 ? "RM " + f.Fee.ToString("N2") + " per booking" : "Free") &middot; up to @f.MaxBookingsPerDay booking(s) per day</p></div>
+    <div><h1>Book @f.Name</h1><p>@f.OpenTime.ToString("h:mm tt") - @f.CloseTime.ToString("h:mm tt") &middot; @(f.Fee > 0 ? "RM " + f.Fee.ToString("N2") + " per booking" : "Free") &middot; max @BookingService.MaxHoursPerBooking hours per booking &middot; up to @f.MaxBookingsPerDay booking(s) per day</p></div>
 </div>
 <div class="row g-4">
     <div class="col-lg-8">
@@ -38,7 +38,7 @@
                     <span><i style="background:#e2e8f0"></i>Maintenance</span>
                 </div>
                 <div class="slot-grid" id="slots"><div class="text-muted">Loading...</div></div>
-                <small class="text-muted d-block mt-3"><i class="bi bi-info-circle"></i> Click a free slot to start, then click another free slot to extend the booking. Availability refreshes automatically.</small>
+                <small class="text-muted d-block mt-3"><i class="bi bi-info-circle"></i> Click a free slot to start, then click another free slot to extend the booking (up to @BookingService.MaxHoursPerBooking hours). Availability refreshes automatically.</small>
             </div>
         </div>
     </div>
@@ -82,9 +82,9 @@
     <partial name="_ValidationScriptsPartial" />
     <script>
         (function () {
-            const facilityId = @f.FacilityId;
+            const facilityId = @f.FacilityId, maxSlots = @BookingService.MaxHoursPerBooking;
             const $slots = $('#slots'), $date = $('#Date'), $start = $('#StartTime'), $end = $('#EndTime');
-            let data = [], first = null, last = null;
+            let data = [], first = null, last = null, capped = false;
 
             function fmt(d) { return new Date(d + 'T00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }); }
 
@@ -109,6 +109,7 @@
                 $('#summary').html('');
                 $('#summary').append($('<strong></strong>').text(fmt($date.val())))
                     .append('<br>').append(document.createTextNode(`${a.label} to ${b.endLabel} (${hours} hour${hours > 1 ? 's' : ''})`));
+                if (capped) $('#summary').append($('<div class="text-danger mt-1"></div>').text(`A booking can be at most ${maxSlots} hours long.`));
             }
 
             function load(keepSelection) {
@@ -123,12 +124,14 @@
 
             $slots.on('click', '.slot.free, .slot.selected', function () {
                 const i = +$(this).data('i');
+                capped = false;
                 if (first === null || last !== null || i < first) { first = i; last = null; }
                 else if (i === first) { first = null; }
                 else {
-                    // Extend only across free slots.
-                    if (data.slice(first, i + 1).every(s => s.state === 'free')) last = i;
-                    else { first = i; last = null; }
+                    // Extend only across free slots, and only up to the maximum booking length.
+                    if (!data.slice(first, i + 1).every(s => s.state === 'free')) { first = i; last = null; }
+                    else if (i - first + 1 > maxSlots) { last = first + maxSlots - 1; capped = true; }
+                    else last = i;
                 }
                 render(); updateForm();
             });

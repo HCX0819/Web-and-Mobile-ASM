@@ -20,6 +20,10 @@ public class ParkingController(CondoCareContext db, InvoiceService invoices, Not
     // Rental price: monthly price for each started 30-day month.
     public static int Months(DateOnly start, DateOnly end) => Math.Max(1, (int)Math.Ceiling((end.DayNumber - start.DayNumber + 1) / 30.0));
 
+    // A rental can be at most 3 billing months (3 x 30 days, both dates counted).
+    public const int MaxRentalMonths = 3;
+    public const int MaxRentalDays = MaxRentalMonths * 30;
+
     // ================= Admin: lots (FR-8.1 to FR-8.3) =================
 
     [Authorize(Roles = Roles.Admin)]
@@ -261,7 +265,8 @@ public class ParkingController(CondoCareContext db, InvoiceService invoices, Not
                 && (HoldingStatuses.Contains(r.Status) || (r.Status == RentalStatus.Pending && r.RenterId == CurrentUserId))
                 && r.StartDate <= vm.EndDate && vm.StartDate <= r.EndDate);
             if (overlap) ModelState.AddModelError("", "This period overlaps another rental of the lot. Please choose different dates.");
-            if (vm.EndDate!.Value.DayNumber - vm.StartDate!.Value.DayNumber > 366) ModelState.AddModelError(nameof(vm.EndDate), "A rental can be at most one year.");
+            if (vm.EndDate!.Value.DayNumber - vm.StartDate!.Value.DayNumber + 1 > MaxRentalDays)
+                ModelState.AddModelError(nameof(vm.EndDate), $"A rental can be at most {MaxRentalMonths} months ({MaxRentalDays} days). Choose an end date on or before {vm.StartDate.Value.AddDays(MaxRentalDays - 1):dd MMM yyyy}.");
         }
         if (!ModelState.IsValid) return View(page);
 

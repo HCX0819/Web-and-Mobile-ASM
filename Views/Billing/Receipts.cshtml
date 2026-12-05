@@ -13,7 +13,7 @@
                     <td><a asp-action="Details" asp-route-id="@p.InvoiceId">@p.Invoice.InvoiceNo</a></td>
                     <td>@p.Invoice.Type</td>
                     <td>@p.PaidAt.ToString("dd MMM yyyy, h:mm tt")</td>
-                    <td>@p.Method</td>
+                    <td>@PaymentMethod.Name(p.Method)</td>
                     <td class="text-end">RM @p.Amount.ToString("N2")</td>
                     <td class="text-end"><a asp-action="ReceiptPdf" asp-route-id="@p.PaymentId" class="btn btn-sm btn-light"><i class="bi bi-file-earmark-pdf"></i> Receipt</a></td>
                 </tr>

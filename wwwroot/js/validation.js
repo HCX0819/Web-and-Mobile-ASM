@@ -42,11 +42,11 @@
     });
     u.adapters.add('notequalto', ['other'], o => { o.rules.notequalto = o.params; o.messages.notequalto = o.message; });
 
-    // RequiredIf: required when another field has the given value.
+    // RequiredIf: required when another field has the given value (or one of several values separated by "|").
     v.addMethod('requiredif', function (value, element, params) {
         const other = otherField(element, params.other);
         const otherValue = other.is(':radio') ? other.filter(':checked').val() : other.val();
-        return otherValue !== params.value || $.trim(value || '').length > 0;
+        return params.value.split('|').indexOf(otherValue) < 0 || $.trim(value || '').length > 0;
     });
     u.adapters.add('requiredif', ['other', 'value'], o => { o.rules.requiredif = o.params; o.messages.requiredif = o.message; });
 
@@ -65,6 +65,33 @@
         return t >= params.from && t <= params.to;
     });
     u.adapters.add('timerange', ['from', 'to'], o => { o.rules.timerange = o.params; o.messages.timerange = o.message; });
+
+    // CardNumber: 16-digit Visa or Mastercard number that passes the Luhn check.
+    v.addMethod('cardnumber', function (value) {
+        if (!value) return true;
+        if (!/^[\d -]+$/.test(value)) return false;
+        const d = value.replace(/\D/g, '');
+        if (d.length !== 16 || !/^(4|5[1-5]|2[2-7])/.test(d)) return false;
+        let sum = 0;
+        for (let i = 0; i < d.length; i++) {
+            let n = +d[d.length - 1 - i];
+            if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; }
+            sum += n;
+        }
+        return sum % 10 === 0;
+    });
+    u.adapters.addBool('cardnumber');
+
+    // CardExpiry: MM/YY, this month or later and at most 20 years ahead.
+    v.addMethod('cardexpiry', function (value) {
+        if (!value) return true;
+        const m = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(value.replace(/\s/g, ''));
+        if (!m) return false;
+        const months = (2000 + +m[2]) * 12 + +m[1];
+        const d = new Date(), now = d.getFullYear() * 12 + d.getMonth() + 1;
+        return months >= now && months <= now + 240;
+    });
+    u.adapters.addBool('cardexpiry');
 
     // WholeHour: minutes must be 00.
     v.addMethod('wholehour', function (value) { return !value || value.slice(3, 5) === '00'; });

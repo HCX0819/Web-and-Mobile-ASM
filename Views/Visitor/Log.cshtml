@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = "Visitor log"; }
 <div class="page-head"><div><h1>Visitor log</h1><p>All registered visitors and their check-in and check-out times.</p></div></div>
 <form method="get" class="filter-bar row g-2 align-items-end">
-    <div class="col-md-3"><label class="form-label">Search</label><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Visitor, plate, host or unit" /></div>
+    <div class="col-md-3"><label class="form-label">Search</label><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Visitor, phone, plate, host or unit" /></div>
     <div class="col-md-2"><label class="form-label">From</label><input type="date" name="from" value="@(((DateOnly?)ViewBag.From)?.ToString("yyyy-MM-dd"))" class="form-control" /></div>
     <div class="col-md-2"><label class="form-label">To</label><input type="date" name="to" value="@(((DateOnly?)ViewBag.To)?.ToString("yyyy-MM-dd"))" class="form-control" /></div>
     <div class="col-md-3">
@@ -20,7 +20,7 @@
             @foreach (var v in Model.Items)
             {
                 <tr>
-                    <td class="fw-semibold"><a asp-action="Pass" asp-route-id="@v.VisitorPassId">@v.VisitorName</a></td>
+                    <td><a asp-action="Pass" asp-route-id="@v.VisitorPassId" class="fw-semibold">@v.VisitorName</a><div class="small text-muted">@v.VisitorPhone</div></td>
                     <td>@(v.VehiclePlate ?? "-")</td>
                     <td>@v.User.Name <small class="text-muted">@v.User.Unit?.UnitNo</small></td>
                     <td>@v.VisitDate.ToString("dd MMM yyyy")</td>

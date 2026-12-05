@@ -10,7 +10,7 @@
     <div class="col-md-2"><label class="form-label">To</label><input type="date" name="To" value="@f.To?.ToString("yyyy-MM-dd")" class="form-control" /></div>
     <div class="col-md-3">
         <label class="form-label">Method</label>
-        <select name="Method" class="form-select"><option value="">All</option><option selected="@(f.Method == "Online")">Online</option><option selected="@(f.Method == "Offline")">Offline</option></select>
+        <select name="Method" class="form-select"><option value="">All</option>@foreach (var m in PaymentMethod.All) { <option value="@m" selected="@(f.Method == m)">@PaymentMethod.Name(m)</option> }</select>
     </div>
     <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Filter</button></div>
 </form>
@@ -27,7 +27,7 @@
                     <td>@(p.Invoice.Payer?.Name ?? "-")</td>
                     <td>@p.Invoice.Type</td>
                     <td>@p.PaidAt.ToString("dd MMM yyyy, h:mm tt")</td>
-                    <td>@p.Method</td>
+                    <td>@PaymentMethod.Name(p.Method)</td>
                     <td class="text-end">RM @p.Amount.ToString("N2")</td>
                     <td class="text-end"><a asp-action="ReceiptPdf" asp-route-id="@p.PaymentId" class="btn btn-sm btn-light"><i class="bi bi-file-earmark-pdf"></i></a></td>
                 </tr>

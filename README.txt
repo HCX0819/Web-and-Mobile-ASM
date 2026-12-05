@@ -48,7 +48,7 @@ DATABASE
 --------
 SQL Server Express LocalDB, file-based: CondoCare.mdf (and CondoCare_log.ldf) in the project folder.
 Built with EF Core code-first. All tables are defined with data annotations on the classes in Models/,
-and the schema comes from the migration in Migrations/.
+and the schema comes from the migrations in Migrations/.
 
 Connection string (appsettings.json, key "DB"):
   Data Source=(LocalDB)\MSSQLLocalDB;Initial Catalog=CondoCare;AttachDbFilename=|DataDirectory|\CondoCare.mdf;Integrated Security=True
@@ -73,7 +73,7 @@ Admin       admin@condocare.test      Management office (property manager)
 Resident    owner.a@condocare.test    Owner of unit A-01-01 (has lot P1-001 and P1-010)
 Resident    tenant.a@condocare.test   Tenant of unit A-01-01
 Resident    owner.b@condocare.test    Owner of unit B-02-03 (rents out lot P1-002)
-Resident    kumar@condocare.test      Owner of unit A-01-02 (currently renting P1-002)
+Resident            Owner of unit A-01-02 (currently renting P1-002)
 Resident    chong@condocare.test      Owner of unit B-02-04
 Resident    farah@condocare.test      Tenant of unit B-02-04
 Resident    david@condocare.test      Owner of unit A-02-01
@@ -96,11 +96,22 @@ All keys are in appsettings.json. The submitted project uses test keys only.
 - Email (MailKit): fill in the "Smtp" section (for Gmail: smtp.gmail.com, port 587, an app password).
   If Smtp:Host is empty, every email (activation, reset, invoices, receipts, e-passes, reminders)
   is saved as an .eml file in App_Data/Emails instead. Open it in Outlook or a browser to click the links.
-- Stripe (AF-14): put a test secret key (sk_test_...) in Stripe:SecretKey to use Stripe Checkout.
-  Test card: 4242 4242 4242 4242, any future date, any CVC.
-  Without a key, the Pay page offers a clearly labelled simulated test payment.
 - reCAPTCHA (AF-1): appsettings.json holds Google's public test keys, which always pass.
   The checkbox appears after the first failed login. Replace with real v2 keys for production.
+
+MOCK PAYMENT (AF-14)
+--------------------
+Residents pay invoices on the Pay page by credit card, debit card or Touch 'n Go eWallet.
+The payment is a mock (Services/PaymentService.cs): no real money is charged and no payment gateway
+is called. Card numbers, CVVs and PINs are checked but never saved; only the method is stored.
+Test card numbers (any name, any future expiry date, any 3-digit CVV):
+  4111 1111 1111 1111   approved (Visa)
+  5555 5555 5555 4444   approved (Mastercard)
+  4000 0000 0000 0002   declined by the bank
+  4000 0000 0000 9995   insufficient funds
+  Any other valid 16-digit Visa or Mastercard number is approved.
+Touch 'n Go eWallet: any mobile number (for example 012-3456789) with PIN 123456. Other PINs are rejected.
+The admin records counter payments with "Record offline payment" on the invoice page.
 
 WHERE THINGS ARE
 ----------------

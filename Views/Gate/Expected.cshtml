@@ -6,7 +6,7 @@
     <a asp-action="Index" class="btn btn-primary"><i class="bi bi-qr-code-scan"></i> Scanner</a>
 </div>
 <form method="get" class="filter-bar row g-2">
-    <div class="col-md-8"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search visitor, plate or unit" /></div>
+    <div class="col-md-8"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search visitor, phone, plate or unit" /></div>
     <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-search"></i> Search</button></div>
 </form>
 <div class="table-card table-responsive">
@@ -16,7 +16,7 @@
             @foreach (var v in Model)
             {
                 <tr>
-                    <td class="fw-semibold">@v.VisitorName</td>
+                    <td><span class="fw-semibold">@v.VisitorName</span><div class="small text-muted">@v.VisitorPhone</div></td>
                     <td>@(v.VehiclePlate ?? "-")</td>
                     <td>@v.User.Unit?.UnitNo</td>
                     <td>@v.User.Name</td>

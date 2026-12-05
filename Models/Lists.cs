@@ -105,3 +105,25 @@ public static class InvoiceStatus
     // Invoices that still need to be paid.
     public static readonly string[] Outstanding = [Unpaid, Overdue];
 }
+
+// Payment.Method values (at most 10 characters). Credit, Debit and TNG are mock online payments
+// made by residents on the Pay page (AF-14). Offline is recorded by the office for payments at the counter.
+public static class PaymentMethod
+{
+    public const string Credit = "Credit";
+    public const string Debit = "Debit";
+    public const string TouchNGo = "TNG";
+    public const string Offline = "Offline";
+
+    public static readonly string[] Online = [Credit, Debit, TouchNGo];
+    public static readonly string[] All = [Credit, Debit, TouchNGo, Offline];
+
+    public static string Name(string method) => method switch
+    {
+        Credit => "Credit card",
+        Debit => "Debit card",
+        TouchNGo => "Touch 'n Go eWallet",
+        Offline => "Offline (office)",
+        _ => method
+    };
+}

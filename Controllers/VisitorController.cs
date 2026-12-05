@@ -39,6 +39,7 @@ public class VisitorController(CondoCareContext db, QrService qr, EmailService e
         var pass = new VisitorPass
         {
             VisitorName = vm.VisitorName.Trim(),
+            VisitorPhone = vm.VisitorPhone.Trim(),
             VehiclePlate = string.IsNullOrWhiteSpace(vm.VehiclePlate) ? null : vm.VehiclePlate.Replace(" ", "").ToUpperInvariant(),
             VisitDate = vm.VisitDate!.Value, QrCode = code, Status = VisitorStatus.Registered, UserId = CurrentUserId
         };
@@ -48,7 +49,7 @@ public class VisitorController(CondoCareContext db, QrService qr, EmailService e
         // Send the pass to the resident so it can be forwarded to the visitor.
         var me = await db.Users.Include(u => u.Unit).FirstAsync(u => u.UserId == CurrentUserId);
         await email.SendAsync(me.Email, me.Name, $"Visitor pass for {pass.VisitorName}",
-            $"<p>The visitor pass for <b>{System.Net.WebUtility.HtmlEncode(pass.VisitorName)}</b> on <b>{pass.VisitDate:dddd, dd MMM yyyy}</b> to unit {me.Unit?.UnitNo} is attached.</p><p>Forward the QR code to your visitor and ask them to show it at the guard house.</p>",
+            $"<p>The visitor pass for <b>{System.Net.WebUtility.HtmlEncode(pass.VisitorName)}</b> ({System.Net.WebUtility.HtmlEncode(pass.VisitorPhone)}) on <b>{pass.VisitDate:dddd, dd MMM yyyy}</b> to unit {me.Unit?.UnitNo} is attached.</p><p>Forward the QR code to your visitor and ask them to show it at the guard house.</p>",
             new EmailAttachment($"VisitorPass-{pass.VisitorPassId}.png", qr.GeneratePng(pass.QrCode), "image/png"));
 
         Success($"Visitor pass created for {pass.VisitorName}.");
@@ -93,7 +94,7 @@ public class VisitorController(CondoCareContext db, QrService qr, EmailService e
         if (from != null) query = query.Where(v => v.VisitDate >= from);
         if (to != null) query = query.Where(v => v.VisitDate <= to);
         if (!string.IsNullOrEmpty(status)) query = query.Where(v => v.Status == status);
-        if (!string.IsNullOrWhiteSpace(search)) query = query.Where(v => v.VisitorName.Contains(search) || (v.VehiclePlate != null && v.VehiclePlate.Contains(search)) || v.User.Name.Contains(search) || (v.User.Unit != null && v.User.Unit.UnitNo.Contains(search)));
+        if (!string.IsNullOrWhiteSpace(search)) query = query.Where(v => v.VisitorName.Contains(search) || v.VisitorPhone.Contains(search) || (v.VehiclePlate != null && v.VehiclePlate.Contains(search)) || v.User.Name.Contains(search) || (v.User.Unit != null && v.User.Unit.UnitNo.Contains(search)));
         ViewBag.From = from; ViewBag.To = to; ViewBag.Status = status; ViewBag.Search = search;
         return View(await PagedList<VisitorPass>.CreateAsync(query.OrderByDescending(v => v.VisitDate).ThenByDescending(v => v.CheckInTime), page, 15));
     }

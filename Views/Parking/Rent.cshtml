@@ -3,9 +3,12 @@
     ViewData["Title"] = "Rent a lot";
     var lot = Model.Lot;
     var today = DateOnly.FromDateTime(DateTime.Now);
+    const int maxDays = CondoCare.Controllers.ParkingController.MaxRentalDays;
+    const int maxMonths = CondoCare.Controllers.ParkingController.MaxRentalMonths;
+    var maxEnd = Model.Form.StartDate?.AddDays(maxDays - 1);
 }
 <a asp-action="ForRent" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Lots for rent</a>
-<div class="page-head"><div><h1>Rent lot @lot.Zone-@lot.LotNo</h1><p>RM @lot.MonthlyPrice?.ToString("N2") per month. The price is charged for each started 30-day period.</p></div></div>
+<div class="page-head"><div><h1>Rent lot @lot.Zone-@lot.LotNo</h1><p>RM @lot.MonthlyPrice?.ToString("N2") per month. The price is charged for each started 30-day period. A rental can be at most @maxMonths months (@maxDays days).</p></div></div>
 <div class="row g-4">
     <div class="col-lg-6">
         <div class="card">
@@ -21,7 +24,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="EndDate">End date</label>
-                            <input asp-for="Form.EndDate" name="EndDate" id="EndDate" type="date" class="form-control" />
+                            <input asp-for="Form.EndDate" name="EndDate" id="EndDate" type="date" class="form-control" max="@maxEnd?.ToString("yyyy-MM-dd")" />
                             @Html.ValidationMessage("EndDate", new { @class = "text-danger small" })
                         </div>
                     </div>
@@ -49,14 +52,28 @@
     <partial name="_ValidationScriptsPartial" />
     <script>
         const price = @((lot.MonthlyPrice ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        const maxDays = @maxDays, maxMonths = @maxMonths;
+        // The latest end date allowed follows the chosen start date.
+        function setMaxEnd() {
+            const s = new Date($('#StartDate').val());
+            if (isNaN(s)) { $('#EndDate').removeAttr('max'); return; }
+            s.setUTCDate(s.getUTCDate() + maxDays - 1);
+            $('#EndDate').attr('max', s.toISOString().slice(0, 10));
+        }
         function estimate() {
             const s = new Date($('#StartDate').val()), e = new Date($('#EndDate').val());
             if (isNaN(s) || isNaN(e) || e <= s) { $('#estimate').text('Choose a start and end date to see the price.'); return; }
             const days = Math.round((e - s) / 86400000) + 1, months = Math.max(1, Math.ceil(days / 30));
+            if (days > maxDays) {
+                $('#estimate').html('').append($('<span class="text-danger"></span>')
+                    .text(`${days} days is too long. A rental can be at most ${maxMonths} months (${maxDays} days).`));
+                return;
+            }
             $('#estimate').html('');
             $('#estimate').append(document.createTextNode(`${days} days = ${months} month(s) x RM ${price.toFixed(2)} = `))
                 .append($('<strong></strong>').text('RM ' + (months * price).toFixed(2)));
         }
-        $('#StartDate, #EndDate').on('change', estimate); estimate();
+        $('#StartDate').on('change', setMaxEnd);
+        $('#StartDate, #EndDate').on('change', estimate); setMaxEnd(); estimate();
     </script>
 }

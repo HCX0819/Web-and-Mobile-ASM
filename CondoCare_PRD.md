@@ -272,7 +272,7 @@ Modules connect in two places. Chargeable bookings, parking rentals and services
 
 | ID | Requirement |
 |---|---|
-| FR-10.1 | Resident pre-registers a visitor with name, vehicle plate and visit date (cannot be in the past). |
+| FR-10.1 | Resident pre-registers a visitor with name, phone number, vehicle plate and visit date (cannot be in the past). |
 | FR-10.2 | System generates a unique visitor pass with a QR code. The resident can cancel it before use. |
 | FR-10.3 | Guard check-in: the system shows whether the pass is valid, meaning right date, not used and not cancelled. |
 | FR-10.4 | Guard check-out records the time the visitor left. |
@@ -399,7 +399,7 @@ Every rule is enforced with attributes on the view model, mirrored on the client
 | ParkingLotVM | Lot number and zone required. Type from the list. | Lot number unique within a zone. A lot with an active rental cannot be unassigned. |
 | ParkingOfferVM | Monthly price between RM 1 and RM 1000. | The lot must belong to the resident's unit. |
 | RentalRequestVM | Start and end date required. Start date today or later. | End date after start date. The lot must be offered for rent, and the period must not overlap another rental of the same lot. |
-| VisitorPassVM | Visitor name required. Vehicle plate in a valid format (optional). Visit date today or later. | Visit date cannot be in the past. |
+| VisitorPassVM | Visitor name required. Visitor phone number required, in a valid format. Vehicle plate in a valid format (optional). Visit date today or later. | Visit date cannot be in the past. |
 | InvoiceVM | Unit required. Amount between RM 0.01 and RM 10,000. Due date required. | Due date must be after the issue date. |
 | Import row | Every row is checked with the same rules as UnitVM and UserVM. | Duplicates are detected, and invalid rows are listed in the error report. |
 
@@ -459,7 +459,7 @@ All tables are generated code-first with data annotations. Store only the data t
 | ServiceRequest | PreferredDate, PreferredTime, Status (Requested, Confirmed, InProgress, Completed, Cancelled), Remarks | Many-to-one with Service, User (resident) and User (technician), one-to-many with Invoice |
 | ParkingLot | LotNo (unique within a zone), Zone, Type (Resident, Visitor), Status (Available, Assigned, UnderMaintenance), IsForRent, MonthlyPrice | Many-to-one with Unit (assigned), one-to-many with ParkingRental |
 | ParkingRental | StartDate, EndDate, Status (Pending, Approved, Rejected, Active, Ended) | Many-to-one with ParkingLot and User (renter), one-to-many with Invoice |
-| VisitorPass | VisitorName, VehiclePlate, VisitDate, QrCode (unique), Status (Registered, CheckedIn, CheckedOut, Cancelled, Expired), CheckInTime, CheckOutTime | Many-to-one with User |
+| VisitorPass | VisitorName, VisitorPhone, VehiclePlate, VisitDate, QrCode (unique), Status (Registered, CheckedIn, CheckedOut, Cancelled, Expired), CheckInTime, CheckOutTime | Many-to-one with User |
 | Invoice | InvoiceNo (unique), Type (Maintenance, Booking, Parking, Service, Other), Amount, IssuedAt, DueDate, Status (Unpaid, Paid, Overdue, Cancelled, Refunded) | Many-to-one with Unit and User (payer), optional link to Booking, ParkingRental or ServiceRequest, one-to-many with Payment |
 | Payment | Amount, Method (Online, Offline), PaidAt, ReceiptNo (unique) | Many-to-one with Invoice |
 

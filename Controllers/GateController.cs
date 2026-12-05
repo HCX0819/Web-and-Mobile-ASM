@@ -25,7 +25,7 @@ public class GateController(CondoCareContext db) : BaseController
 
         var result = new PassCheckResult
         {
-            Found = true, VisitorPassId = v.VisitorPassId, VisitorName = v.VisitorName, VehiclePlate = v.VehiclePlate,
+            Found = true, VisitorPassId = v.VisitorPassId, VisitorName = v.VisitorName, VisitorPhone = v.VisitorPhone, VehiclePlate = v.VehiclePlate,
             VisitDate = v.VisitDate.ToString("ddd, dd MMM yyyy"), Host = v.User.Name, Unit = v.User.Unit?.UnitNo,
             Status = v.Status, CheckInTime = v.CheckInTime?.ToString("h:mm tt")
         };
@@ -83,7 +83,7 @@ public class GateController(CondoCareContext db) : BaseController
     public async Task<IActionResult> Expected(string? search)
     {
         var query = Passes().Where(v => v.VisitDate == Today && v.Status != VisitorStatus.Cancelled);
-        if (!string.IsNullOrWhiteSpace(search)) query = query.Where(v => v.VisitorName.Contains(search) || (v.VehiclePlate != null && v.VehiclePlate.Contains(search)) || (v.User.Unit != null && v.User.Unit.UnitNo.Contains(search)));
+        if (!string.IsNullOrWhiteSpace(search)) query = query.Where(v => v.VisitorName.Contains(search) || v.VisitorPhone.Contains(search) || (v.VehiclePlate != null && v.VehiclePlate.Contains(search)) || (v.User.Unit != null && v.User.Unit.UnitNo.Contains(search)));
         ViewBag.Search = search;
         return View(await query.OrderBy(v => v.Status).ThenBy(v => v.VisitorName).ToListAsync());
     }
