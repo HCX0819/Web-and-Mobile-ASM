@@ -20,6 +20,7 @@
                     <dt>Opening hours</dt><dd>@Model.OpenTime.ToString("h:mm tt") - @Model.CloseTime.ToString("h:mm tt")</dd>
                     <dt>Fee</dt><dd>@(Model.Fee > 0 ? "RM " + Model.Fee.ToString("N2") + " per booking" : "Free")</dd>
                     <dt>Approval</dt><dd>@(Model.RequiresApproval ? "Required by the office" : "Not required")</dd>
+                    <dt>Max length</dt><dd>@BookingService.MaxHoursPerBooking hours per booking</dd>
                     <dt>Daily limit</dt><dd>@Model.MaxBookingsPerDay booking(s) per resident per day</dd>
                     <dt>Cancellation</dt><dd>Up to 24 hours before the start time</dd>
                 </dl>

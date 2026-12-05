@@ -106,6 +106,7 @@ public static class SeedData
         // ---------- Billing helpers (invoice and receipt numbers per month) ----------
         var invoiceSeq = new Dictionary<string, int>();
         var receiptSeq = new Dictionary<string, int>();
+        int onlineSeq = 0;   // online payments without a given method take turns: Credit, Debit, TNG
         string Next(Dictionary<string, int> seq, string prefix, DateTime when)
         {
             string key = when.ToString("yyyyMM");
@@ -113,13 +114,13 @@ public static class SeedData
             return $"{prefix}-{key}-{seq[key]:D4}";
         }
         Invoice NewInvoice(string type, Unit unit, User? payer, decimal amount, DateTime issued, DateOnly due, string status,
-            Booking? booking = null, ParkingRental? rental = null, ServiceRequest? request = null, DateTime? paidAt = null, string method = "Online")
+            Booking? booking = null, ParkingRental? rental = null, ServiceRequest? request = null, DateTime? paidAt = null, string? method = null)
         {
             var inv = new Invoice { InvoiceNo = Next(invoiceSeq, "INV", issued), Type = type, Unit = unit, Payer = payer, Amount = amount, IssuedAt = issued,
                 DueDate = due, Status = status, Booking = booking, ParkingRental = rental, ServiceRequest = request };
             db.Invoices.Add(inv);
             if (paidAt is DateTime p)
-                db.Payments.Add(new Payment { Invoice = inv, Amount = amount, Method = method, PaidAt = p, ReceiptNo = Next(receiptSeq, "RCP", p) });
+                db.Payments.Add(new Payment { Invoice = inv, Amount = amount, Method = method ?? PaymentMethod.Online[onlineSeq++ % PaymentMethod.Online.Length], PaidAt = p, ReceiptNo = Next(receiptSeq, "RCP", p) });
             return inv;
         }
 
@@ -136,9 +137,9 @@ public static class SeedData
                 i++;
                 decimal fee = unit.Block == "C" ? 300m : 250m;
                 if (back == 2)
-                    NewInvoice("Maintenance", unit, owner, fee, issued, due, i == 7 ? InvoiceStatus.Overdue : InvoiceStatus.Paid, paidAt: i == 7 ? null : issued.AddDays(3 + i), method: i % 3 == 0 ? "Offline" : "Online");
+                    NewInvoice("Maintenance", unit, owner, fee, issued, due, i == 7 ? InvoiceStatus.Overdue : InvoiceStatus.Paid, paidAt: i == 7 ? null : issued.AddDays(3 + i), method: i % 3 == 0 ? PaymentMethod.Offline : null);
                 else if (back == 1)
-                    NewInvoice("Maintenance", unit, owner, fee, issued, due, i is 4 or 7 or 8 ? InvoiceStatus.Overdue : InvoiceStatus.Paid, paidAt: i is 4 or 7 or 8 ? null : issued.AddDays(2 + i), method: i % 4 == 0 ? "Offline" : "Online");
+                    NewInvoice("Maintenance", unit, owner, fee, issued, due, i is 4 or 7 or 8 ? InvoiceStatus.Overdue : InvoiceStatus.Paid, paidAt: i is 4 or 7 or 8 ? null : issued.AddDays(2 + i), method: i % 4 == 0 ? PaymentMethod.Offline : null);
                 else
                 {
                     bool paid = i is 3 or 5 && issued.AddDays(2) < now;
@@ -156,16 +157,16 @@ public static class SeedData
         }
 
         // Upcoming.
-        var bbqPending = NewBooking(bbq, ownerA, 3, 16, 19, BookingStatus.PendingPayment);
+        var bbqPending = NewBooking(bbq, ownerA, 3, 16, 18, BookingStatus.PendingPayment);
         NewInvoice("Booking", a0101, ownerA, bbq.Fee, now.AddHours(-2), today.AddDays(3), InvoiceStatus.Unpaid, booking: bbqPending);
-        var hallPending = NewBooking(hall, ownerB, 9, 10, 16, BookingStatus.PendingApproval);
-        NewBooking(hall, ownerA21, 12, 14, 19, BookingStatus.PendingApproval);
+        var hallPending = NewBooking(hall, ownerB, 9, 10, 12, BookingStatus.PendingApproval);
+        NewBooking(hall, ownerA21, 12, 14, 16, BookingStatus.PendingApproval);
         NewBooking(badminton, tenantA, 1, 20, 22, BookingStatus.Confirmed);
         NewBooking(badminton, ownerB4, 2, 18, 20, BookingStatus.Confirmed);
         var tennisPaid = NewBooking(tennis, ownerA2, 4, 19, 21, BookingStatus.Confirmed);
         NewInvoice("Booking", a0102, ownerA2, tennis.Fee, now.AddDays(-1), today.AddDays(2), InvoiceStatus.Paid, booking: tennisPaid, paidAt: now.AddDays(-1).AddMinutes(10));
         NewBooking(gym, tenantB4, 1, 7, 8, BookingStatus.Confirmed);
-        var bbqConfirmed = NewBooking(bbq, ownerC1, 6, 18, 22, BookingStatus.Confirmed);
+        var bbqConfirmed = NewBooking(bbq, ownerC1, 6, 18, 20, BookingStatus.Confirmed);
         NewInvoice("Booking", c0101, ownerC1, bbq.Fee, now.AddDays(-2), today.AddDays(1), InvoiceStatus.Paid, booking: bbqConfirmed, paidAt: now.AddDays(-2).AddHours(1));
 
         // Today.
@@ -183,7 +184,7 @@ public static class SeedData
             var f = pastFacilities[d % pastFacilities.Length];
             var u = residents[rnd.Next(residents.Length)];
             int start = Math.Max(f.OpenTime.Hour, 9 + rnd.Next(0, 9));
-            int length = f == hall ? 4 : f == bbq ? 3 : f == gym ? 1 : 2;
+            int length = f == gym ? 1 : 2;
             if (start + length > f.CloseTime.Hour) start = f.CloseTime.Hour - length;
             int roll = rnd.Next(10);
             string status = roll < 7 ? BookingStatus.Completed : roll == 7 ? BookingStatus.Cancelled : roll == 8 ? BookingStatus.NoShow : (f.RequiresApproval ? BookingStatus.Rejected : BookingStatus.Completed);

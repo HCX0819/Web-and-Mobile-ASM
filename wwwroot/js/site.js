@@ -26,6 +26,12 @@ $(function () {
         $(this).on('input', update); update();
     });
 
+    // Jump to a comment box: <button data-focus-comment="#comment-1">
+    $(document).on('click', '[data-focus-comment]', function () {
+        const input = document.querySelector($(this).data('focus-comment'));
+        if (input) { input.scrollIntoView({ block: 'center', behavior: 'smooth' }); input.focus({ preventScroll: true }); }
+    });
+
     // Bootstrap tooltips
     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
 });

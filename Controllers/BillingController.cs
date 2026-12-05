@@ -43,88 +43,55 @@ public class BillingController(CondoCareContext db, InvoiceService invoices, Pay
         return invoice == null ? NotFound() : View(invoice);
     }
 
+    // AF-14: mock online payment by credit card, debit card or Touch 'n Go eWallet.
     [Authorize(Roles = Roles.Resident)]
     public async Task<IActionResult> Pay(int id)
     {
         var invoice = await LoadAsync(id);
         if (invoice == null) return NotFound();
         if (!InvoiceStatus.Outstanding.Contains(invoice.Status)) { Error("This invoice is not waiting for payment."); return RedirectToAction(nameof(Details), new { id }); }
-        ViewBag.StripeReady = payments.IsConfigured;
-        return View(invoice);
+
+        var me = await db.Users.FindAsync(CurrentUserId);
+        ViewBag.Invoice = invoice;
+        return View(new PayVM { CardName = me?.Name.ToUpperInvariant(), WalletPhone = me?.Phone });
     }
 
-    // AF-14: Stripe Checkout (test mode).
+    // The amount always comes from the invoice on the server, never from the form (Section 8.4).
     [Authorize(Roles = Roles.Resident), HttpPost]
-    public async Task<IActionResult> Checkout(int id)
+    public async Task<IActionResult> Pay(int id, PayVM vm)
     {
         var invoice = await LoadAsync(id);
         if (invoice == null) return NotFound();
         if (!InvoiceStatus.Outstanding.Contains(invoice.Status)) { Error("This invoice is not waiting for payment."); return RedirectToAction(nameof(Details), new { id }); }
-        if (!payments.IsConfigured) return RedirectToAction(nameof(Pay), new { id });
 
-        try
-        {
-            string url = await payments.CreateCheckoutAsync(invoice, BaseUrl + Url.Action(nameof(Success), new { id }), BaseUrl + Url.Action(nameof(Pay), new { id }));
-            return Redirect(url);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Stripe checkout failed for invoice {Id}", id);
-            Error("The payment gateway is not available right now. Please try again later.");
-            return RedirectToAction(nameof(Pay), new { id });
-        }
-    }
+        // The page disables the fields of the other method, but the server does not rely on that.
+        foreach (var field in vm.Method == PaymentMethod.TouchNGo ? PayVM.CardFields : PayVM.WalletFields) ModelState.Remove(field);
 
-    // Stripe returns here after payment. The session is verified with Stripe before the payment is recorded.
-    [Authorize(Roles = Roles.Resident)]
-    public async Task<IActionResult> Success(int id, string session_id)
-    {
-        var invoice = await LoadAsync(id);
-        if (invoice == null) return NotFound();
-        if (invoice.Status == InvoiceStatus.Paid) return RedirectToAction(nameof(Details), new { id });
-
-        try
+        if (ModelState.IsValid)
         {
-            var paid = await payments.GetPaidSessionAsync(session_id);
-            if (paid == null || paid.Value.InvoiceId != id || paid.Value.Amount != invoice.Amount)
+            var result = vm.Method == PaymentMethod.TouchNGo
+                ? payments.ChargeWallet(vm.WalletPhone!, vm.WalletPin!)
+                : payments.ChargeCard(vm.Method, vm.CardNumber!);
+
+            if (result.Approved)
             {
-                Error("The payment was not completed.");
-                return RedirectToAction(nameof(Pay), new { id });
+                if (invoice.PayerId == null)
+                {
+                    invoice.PayerId = CurrentUserId;
+                    await db.SaveChangesAsync();
+                }
+                var payment = await invoices.RecordPaymentAsync(invoice.InvoiceId, vm.Method);
+                if (payment == null) Error("This invoice has already been paid.");
+                else Success($"Payment of RM {payment.Amount:N2} by {result.Message} was successful. Receipt {payment.ReceiptNo} has been emailed to you.");
+                return RedirectToAction(nameof(Details), new { id });
             }
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Stripe session check failed for invoice {Id}", id);
-            Error("We could not confirm the payment with Stripe. Please contact the management office.");
-            return RedirectToAction(nameof(Details), new { id });
+
+            logger.LogInformation("Mock payment declined for invoice {Id} ({Method})", id, vm.Method);
+            ModelState.AddModelError("", result.Message);
         }
 
-        await PayAsync(invoice);
-        return RedirectToAction(nameof(Details), new { id });
-    }
-
-    // Simulated test checkout, used only when no Stripe test key is configured.
-    [Authorize(Roles = Roles.Resident), HttpPost]
-    public async Task<IActionResult> PayTest(int id)
-    {
-        if (payments.IsConfigured) return BadRequest();
-        var invoice = await LoadAsync(id);
-        if (invoice == null) return NotFound();
-        if (!InvoiceStatus.Outstanding.Contains(invoice.Status)) { Error("This invoice is not waiting for payment."); return RedirectToAction(nameof(Details), new { id }); }
-        await PayAsync(invoice);
-        return RedirectToAction(nameof(Details), new { id });
-    }
-
-    private async Task PayAsync(Invoice invoice)
-    {
-        if (invoice.PayerId == null)
-        {
-            invoice.PayerId = CurrentUserId;
-            await db.SaveChangesAsync();
-        }
-        var payment = await invoices.RecordPaymentAsync(invoice.InvoiceId, "Online");
-        if (payment == null) Error("This invoice has already been paid.");
-        else Success($"Payment of RM {payment.Amount:N2} received. Receipt {payment.ReceiptNo} has been emailed to you.");
+        ViewBag.Invoice = invoice;
+        return View(vm);
     }
 
     [Authorize(Roles = Roles.Resident)]
@@ -255,7 +222,7 @@ public class BillingController(CondoCareContext db, InvoiceService invoices, Pay
     [Authorize(Roles = Roles.Admin), HttpPost]
     public async Task<IActionResult> RecordOffline(int id)
     {
-        var payment = await invoices.RecordPaymentAsync(id, "Offline");
+        var payment = await invoices.RecordPaymentAsync(id, PaymentMethod.Offline);
         if (payment == null) Error("Only unpaid or overdue invoices can be paid.");
         else Success($"Offline payment recorded. Receipt {payment.ReceiptNo}.");
         return RedirectToAction(nameof(Details), new { id });

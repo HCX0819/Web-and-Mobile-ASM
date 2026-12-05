@@ -1,0 +1,21 @@
+@* Market view: product-style cards. *@
+@model List<CommunityPost>
+<div class="row g-3">
+    @foreach (var p in Model)
+    {
+        <div class="col-sm-6 col-xl-4">
+            <a asp-action="Details" asp-route-id="@p.CommunityPostId" class="card h-100 overflow-hidden text-decoration-none text-reset">
+                <partial name="_Photo" model='("posts", p.PhotoFileName, p.Type == "Sell" ? "bi-tag" : p.Type == "Giveaway" ? "bi-gift" : "bi-question-circle")' />
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <span class="badge text-bg-@(p.Type == "Sell" ? "primary" : p.Type == "Giveaway" ? "success" : "info")">@p.Type</span>
+                        @if (p.Status == "Closed") { <partial name="_StatusBadge" model="p.Status" /> }
+                    </div>
+                    <h2 class="h6 mt-2 mb-1">@p.Title</h2>
+                    @if (p.Price != null) { <div class="fw-bold text-primary">RM @p.Price.Value.ToString("N2")</div> }
+                    <small class="text-muted d-block mt-1">@p.User.Name &middot; @p.CreatedAt.ToString("dd MMM") &middot; <i class="bi bi-chat"></i> @p.Comments.Count</small>
+                </div>
+            </a>
+        </div>
+    }
+</div>

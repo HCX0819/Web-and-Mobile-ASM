@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CondoCare.Models;
 
-// Method: Online, Offline.
+// Method: Credit, Debit, TNG (Touch 'n Go eWallet) or Offline. See PaymentMethod in Lists.cs.
 [Index(nameof(ReceiptNo), IsUnique = true)]
 public class Payment
 {

@@ -14,15 +14,27 @@ public class CommunityController(CondoCareContext db, UploadService uploads) : B
 {
     private const string PhotoFolder = "posts";
 
+    // Board layouts a resident can pick: feed (Facebook-style), grid (Instagram-style), market (product cards).
+    private static readonly string[] BoardViews = ["feed", "grid", "market"];
+    private const string ViewCookie = "cc-community-view";
+
     // FR-6.2: browse and search by type, keyword and status. Hidden posts are not listed.
     [Authorize(Roles = Roles.Resident)]
-    public async Task<IActionResult> Index(string? type, string? search, string status = "Open", int page = 1)
+    public async Task<IActionResult> Index(string? type, string? search, string status = "Open", string? view = null, int page = 1)
     {
-        var query = db.CommunityPosts.Include(p => p.User).Include(p => p.Comments).Where(p => p.Status != "Hidden");
+        // Remember the chosen layout in this browser; default to the feed.
+        if (view != null && BoardViews.Contains(view))
+            Response.Cookies.Append(ViewCookie, view, new CookieOptions { Expires = DateTimeOffset.Now.AddYears(1), HttpOnly = true, SameSite = SameSiteMode.Lax, IsEssential = true });
+        else
+            view = Request.Cookies[ViewCookie] is string saved && BoardViews.Contains(saved) ? saved : "feed";
+
+        var query = db.CommunityPosts.Include(p => p.User).ThenInclude(u => u.Unit)
+            .Include(p => p.Comments).ThenInclude(c => c.User)
+            .Where(p => p.Status != "Hidden");
         if (!string.IsNullOrEmpty(type)) query = query.Where(p => p.Type == type);
         if (status is "Open" or "Closed") query = query.Where(p => p.Status == status);
         if (!string.IsNullOrWhiteSpace(search)) query = query.Where(p => p.Title.Contains(search) || p.Description.Contains(search));
-        ViewBag.Type = type; ViewBag.Search = search; ViewBag.Status = status;
+        ViewBag.Type = type; ViewBag.Search = search; ViewBag.Status = status; ViewBag.View = view;
         return View(await PagedList<CommunityPost>.CreateAsync(query.OrderByDescending(p => p.CreatedAt), page, 9));
     }
 
@@ -44,7 +56,8 @@ public class CommunityController(CondoCareContext db, UploadService uploads) : B
     // ---------- Create, edit, close, delete (FR-6.1, FR-6.4) ----------
 
     [Authorize(Roles = Roles.Resident)]
-    public IActionResult Create() => View("Edit", new CommunityPostVM());
+    public IActionResult Create(string? type) =>
+        View("Edit", new CommunityPostVM { Type = type != null && Lists.PostTypes.Contains(type) ? type : "Sell" });
 
     private static void CleanPrice(CommunityPostVM vm)
     {
@@ -132,17 +145,24 @@ public class CommunityController(CondoCareContext db, UploadService uploads) : B
 
     // ---------- Comments (FR-6.3, FR-6.5) ----------
 
+    // returnUrl is set when commenting from the feed, so the resident goes back to that post in the feed.
     [Authorize(Roles = Roles.Resident), HttpPost]
-    public async Task<IActionResult> Comment(CommentVM vm)
+    public async Task<IActionResult> Comment(CommentVM vm, string? returnUrl)
     {
         var p = await db.CommunityPosts.FindAsync(vm.CommunityPostId);
         if (p == null) return NotFound();
-        if (p.Status != "Open") { Error("You cannot comment on a closed or hidden post."); return RedirectToAction(nameof(Details), new { id = p.CommunityPostId }); }
-        if (!ModelState.IsValid) { Error(ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage); return RedirectToAction(nameof(Details), new { id = p.CommunityPostId }); }
+        bool fromFeed = !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl);
+        IActionResult Back(string detailsAnchor = "") => fromFeed
+            ? Redirect(returnUrl + "#post-" + p.CommunityPostId)
+            : Redirect(Url.Action(nameof(Details), new { id = p.CommunityPostId }) + detailsAnchor);
+
+        if (p.Status != "Open") { Error("You cannot comment on a closed or hidden post."); return Back(); }
+        if (!ModelState.IsValid) { Error(ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage); return Back(); }
 
         db.CommunityComments.Add(new CommunityComment { CommunityPostId = p.CommunityPostId, UserId = CurrentUserId, Text = vm.Text.Trim(), CreatedAt = DateTime.Now });
         await db.SaveChangesAsync();
-        return Redirect(Url.Action(nameof(Details), new { id = p.CommunityPostId }) + "#comments");
+        if (fromFeed) Success("Comment posted.");
+        return Back("#comments");
     }
 
     // The admin deletes any comment; residents delete their own.
