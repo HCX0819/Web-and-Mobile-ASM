@@ -285,22 +285,22 @@ public static class SeedData
         NewInvoice("Parking", c0101, ownerC1, 130m, now.AddDays(-68), today.AddDays(-65), InvoiceStatus.Paid, rental: ended, paidAt: now.AddDays(-67));
 
         // ---------- Visitors ----------
-        VisitorPass Pass(User host, string name, string? plate, int day, string status, DateTime? inAt = null, DateTime? outAt = null)
+        VisitorPass Pass(User host, string name, string phone, string? plate, int day, string status, DateTime? inAt = null, DateTime? outAt = null)
         {
-            var v = new VisitorPass { User = host, VisitorName = name, VehiclePlate = plate, VisitDate = today.AddDays(day), QrCode = SecurityHelper.NewToken(),
+            var v = new VisitorPass { User = host, VisitorName = name, VisitorPhone = phone, VehiclePlate = plate, VisitDate = today.AddDays(day), QrCode = SecurityHelper.NewToken(),
                 Status = status, CheckInTime = inAt, CheckOutTime = outAt };
             db.VisitorPasses.Add(v);
             return v;
         }
-        Pass(ownerB, "Nurul Huda", "WXY1234", 1, VisitorStatus.Registered);
-        Pass(ownerA, "Jason Tan", "VAB2345", 0, VisitorStatus.Registered);
-        Pass(tenantA, "Grab Food rider", null, 0, VisitorStatus.Registered);
-        Pass(ownerA2, "Priya Devi", "BKL889", 0, VisitorStatus.CheckedIn, At(0, 9, 15));
-        Pass(ownerC1, "Hafiz Azman", "JQP4521", -1, VisitorStatus.CheckedOut, At(-1, 14, 5), At(-1, 17, 40));
-        Pass(ownerB4, "Mr Lim (aircon)", "PKN771", -3, VisitorStatus.CheckedOut, At(-3, 10, 0), At(-3, 12, 30));
-        Pass(ownerA21, "Sarah Lee", null, 2, VisitorStatus.Registered);
-        Pass(tenantB4, "Cousin Amir", "WTR9090", -2, VisitorStatus.Cancelled);
-        Pass(ownerA, "Old friend", null, -4, VisitorStatus.Expired);
+        Pass(ownerB, "Nurul Huda", "012-4417823", "WXY1234", 1, VisitorStatus.Registered);
+        Pass(ownerA, "Jason Tan", "016-2289034", "VAB2345", 0, VisitorStatus.Registered);
+        Pass(tenantA, "Grab Food rider", "011-50123987", null, 0, VisitorStatus.Registered);
+        Pass(ownerA2, "Priya Devi", "019-3345120", "BKL889", 0, VisitorStatus.CheckedIn, At(0, 9, 15));
+        Pass(ownerC1, "Hafiz Azman", "013-7782410", "JQP4521", -1, VisitorStatus.CheckedOut, At(-1, 14, 5), At(-1, 17, 40));
+        Pass(ownerB4, "Mr Lim (aircon)", "012-9906532", "PKN771", -3, VisitorStatus.CheckedOut, At(-3, 10, 0), At(-3, 12, 30));
+        Pass(ownerA21, "Sarah Lee", "017-6623418", null, 2, VisitorStatus.Registered);
+        Pass(tenantB4, "Cousin Amir", "014-8812076", "WTR9090", -2, VisitorStatus.Cancelled);
+        Pass(ownerA, "Old friend", "018-2234901", null, -4, VisitorStatus.Expired);
 
         db.SaveChanges();
     }

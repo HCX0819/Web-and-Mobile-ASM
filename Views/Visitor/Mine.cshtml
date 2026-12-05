@@ -15,7 +15,7 @@
             @foreach (var v in Model.Items)
             {
                 <tr>
-                    <td class="fw-semibold">@v.VisitorName</td>
+                    <td><span class="fw-semibold">@v.VisitorName</span><div class="small text-muted">@v.VisitorPhone</div></td>
                     <td>@(v.VehiclePlate ?? "-")</td>
                     <td>@v.VisitDate.ToString("ddd, dd MMM yyyy")</td>
                     <td>@(v.CheckInTime?.ToString("h:mm tt") ?? "-")</td>

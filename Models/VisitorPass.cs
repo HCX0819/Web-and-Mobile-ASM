@@ -13,6 +13,9 @@ public class VisitorPass
     [Required, MaxLength(50)]
     public string VisitorName { get; set; } = "";
 
+    [Required, MaxLength(20)]
+    public string VisitorPhone { get; set; } = "";
+
     [MaxLength(15)]
     public string? VehiclePlate { get; set; }
 

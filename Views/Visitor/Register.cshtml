@@ -11,6 +11,11 @@
                 <span asp-validation-for="VisitorName" class="text-danger small"></span>
             </div>
             <div class="mb-3">
+                <label asp-for="VisitorPhone" class="form-label"></label>
+                <input asp-for="VisitorPhone" type="tel" class="form-control" placeholder="012-3456789" />
+                <span asp-validation-for="VisitorPhone" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
                 <label asp-for="VehiclePlate" class="form-label"></label>
                 <input asp-for="VehiclePlate" class="form-control text-uppercase" placeholder="WXY 1234" />
                 <span asp-validation-for="VehiclePlate" class="text-danger small"></span>

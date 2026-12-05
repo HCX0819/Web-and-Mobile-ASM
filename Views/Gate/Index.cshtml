@@ -46,7 +46,7 @@
                 box.append($('<h2 class="h5"></h2>').append($(`<i class="bi ${r.canCheckIn || r.canCheckOut ? 'bi-check-circle-fill text-success' : 'bi-x-octagon-fill text-danger'} me-2"></i>`)).append(document.createTextNode(r.message)));
                 if (r.found) {
                     const dl = $('<dl class="dl-grid mt-3"></dl>');
-                    [['Visitor', r.visitorName], ['Vehicle', r.vehiclePlate || '-'], ['Visit date', r.visitDate], ['Host', `${r.host} (${r.unit || '-'})`], ['Status', r.status], ['Checked in', r.checkInTime || '-']]
+                    [['Visitor', r.visitorName], ['Phone', r.visitorPhone || '-'], ['Vehicle', r.vehiclePlate || '-'], ['Visit date', r.visitDate], ['Host', `${r.host} (${r.unit || '-'})`], ['Status', r.status], ['Checked in', r.checkInTime || '-']]
                         .forEach(([k, v]) => dl.append($('<dt></dt>').text(k), $('<dd></dd>').text(v)));
                     box.append(dl);
                     if (r.canCheckIn) box.append($('<button class="btn btn-success btn-lg w-100 mt-2"><i class="bi bi-box-arrow-in-right"></i> Check in</button>').on('click', () => act('CheckIn', r.visitorPassId)));

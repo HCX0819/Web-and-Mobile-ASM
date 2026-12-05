@@ -4,8 +4,29 @@
     bool admin = User.IsInRole(Roles.Admin);
     bool resident = User.IsInRole(Roles.Resident);
     bool tech = User.IsInRole(Roles.Technician);
-    string[] steps = [ComplaintStatus.New, ComplaintStatus.Assigned, ComplaintStatus.InProgress, ComplaintStatus.Resolved, ComplaintStatus.Closed];
+    bool rejected = Model.Status == ComplaintStatus.Rejected;
+    string[] steps = rejected
+        ? new[] { ComplaintStatus.New, ComplaintStatus.Rejected }
+        : new[] { ComplaintStatus.New, ComplaintStatus.Assigned, ComplaintStatus.InProgress, ComplaintStatus.Resolved, ComplaintStatus.Closed };
     int current = Array.IndexOf(steps, Model.Status);
+    var stepIcon = new Dictionary<string, string>
+    {
+        [ComplaintStatus.New] = "bi-send",
+        [ComplaintStatus.Assigned] = "bi-person-check",
+        [ComplaintStatus.InProgress] = "bi-tools",
+        [ComplaintStatus.Resolved] = "bi-patch-check",
+        [ComplaintStatus.Closed] = "bi-lock",
+        [ComplaintStatus.Rejected] = "bi-x-lg",
+    };
+    var stepHint = new Dictionary<string, string>
+    {
+        [ComplaintStatus.New] = "Awaiting review",
+        [ComplaintStatus.Assigned] = "Technician assigned",
+        [ComplaintStatus.InProgress] = "Work underway",
+        [ComplaintStatus.Resolved] = "Awaiting confirmation",
+        [ComplaintStatus.Closed] = "Complete",
+        [ComplaintStatus.Rejected] = "See reason below",
+    };
 }
 <a href="@(tech ? Url.Action("Index", "Work") : Url.Action(admin ? "Admin" : "Mine"))" class="d-inline-block mb-3"><i class="bi bi-arrow-left"></i> Back</a>
 <div class="row g-4">
@@ -16,18 +37,21 @@
                 <partial name="_StatusBadge" model="Model.Status" />
             </div>
             <div class="card-body">
-                @if (Model.Status != ComplaintStatus.Rejected)
-                {
-                    <div class="d-flex justify-content-between mb-4 small text-center">
-                        @for (int i = 0; i < steps.Length; i++)
-                        {
-                            <div class="flex-fill">
-                                <i class="bi @(i <= current ? "bi-check-circle-fill text-primary" : "bi-circle text-muted") fs-5"></i>
-                                <div class="@(i == current ? "fw-semibold" : "text-muted")">@StatusFlow.Label(steps[i])</div>
-                            </div>
-                        }
-                    </div>
-                }
+                <ol class="cc-steps @(rejected ? "is-rejected" : "")" aria-label="Complaint progress">
+                    @for (int i = 0; i < steps.Length; i++)
+                    {
+                        bool isCurrent = i == current;
+                        string state = i < current || (isCurrent && Model.Status == ComplaintStatus.Closed) ? "done"
+                                     : isCurrent ? (rejected ? "rejected" : "current")
+                                     : "todo";
+                        <li class="@state" aria-current="@(isCurrent ? "step" : null)">
+                            <span class="cc-step-dot"><i class="bi @(state == "done" ? "bi-check-lg" : stepIcon[steps[i]])"></i></span>
+                            <span class="cc-step-label">@StatusFlow.Label(steps[i])</span>
+                            @if (isCurrent) { <span class="cc-step-hint">@stepHint[steps[i]]</span> }
+                            <span class="visually-hidden">@(state == "done" ? "(completed)" : state == "todo" ? "(upcoming)" : "(current)")</span>
+                        </li>
+                    }
+                </ol>
                 <h1 class="h5">@Model.Title</h1>
                 <p class="text-muted small">Submitted @Model.CreatedAt.ToString("dd MMM yyyy, h:mm tt") by @Model.Resident.Name (@Model.Resident.Unit?.UnitNo)</p>
                 <p style="white-space:pre-line">@Model.Description</p>

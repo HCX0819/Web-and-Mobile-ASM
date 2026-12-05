@@ -17,6 +17,7 @@
         }
         <h1 class="h4 mt-2">@Model.VisitorName</h1>
         <dl class="dl-grid text-start mt-3">
+            <dt>Phone</dt><dd>@Model.VisitorPhone</dd>
             <dt>Visit date</dt><dd>@Model.VisitDate.ToString("dddd, dd MMM yyyy")</dd>
             <dt>Vehicle</dt><dd>@(Model.VehiclePlate ?? "-")</dd>
             <dt>Host</dt><dd>@Model.User.Name, unit @Model.User.Unit?.UnitNo</dd>

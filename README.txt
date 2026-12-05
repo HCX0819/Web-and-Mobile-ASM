@@ -48,7 +48,7 @@ DATABASE
 --------
 SQL Server Express LocalDB, file-based: CondoCare.mdf (and CondoCare_log.ldf) in the project folder.
 Built with EF Core code-first. All tables are defined with data annotations on the classes in Models/,
-and the schema comes from the migration in Migrations/.
+and the schema comes from the migrations in Migrations/.
 
 Connection string (appsettings.json, key "DB"):
   Data Source=(LocalDB)\MSSQLLocalDB;Initial Catalog=CondoCare;AttachDbFilename=|DataDirectory|\CondoCare.mdf;Integrated Security=True
