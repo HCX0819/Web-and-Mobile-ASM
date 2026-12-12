@@ -126,6 +126,13 @@ h1, h2, h3, h4, h5 { color: var(--cc-ink); font-weight: 650; letter-spacing: -.0
 .bubble .time { display: block; font-size: .68rem; opacity: .7; margin-top: .15rem; }
 .bubble.me { background: var(--cc-primary); color: #fff; margin-left: auto; border-bottom-right-radius: .25rem; }
 .bubble.them { background: #fff; border: 1px solid var(--cc-line); border-bottom-left-radius: .25rem; }
+/* Delete sits just left of your own bubble; the padding bridges the gap so hover is not lost on the way. */
+.bubble { position: relative; }
+.bubble .msg-delete { position: absolute; top: 50%; right: 100%; transform: translateY(-50%); padding-right: .3rem; white-space: normal; }
+.btn-msg-delete { width: 1.9rem; height: 1.9rem; border: 0; border-radius: 50%; background: transparent; color: var(--cc-muted); display: grid; place-items: center; opacity: 0; transition: opacity .15s, background-color .15s, color .15s; }
+.bubble:hover .btn-msg-delete, .btn-msg-delete:focus-visible { opacity: 1; }
+.btn-msg-delete:hover { background: #fee2e2; color: #dc2626; }
+@media (hover: none) { .btn-msg-delete { opacity: .6; } }
 .typing { font-size: .78rem; color: var(--cc-muted); height: 1.2rem; padding: 0 1rem; }
 .conv-item { display: flex; gap: .8rem; padding: .85rem 1rem; border-bottom: 1px solid var(--cc-line); text-decoration: none; color: inherit; background: #fff; }
 .conv-item:hover { background: #f8fafc; }
@@ -245,6 +252,9 @@ h1, h2, h3, h4, h5 { color: var(--cc-ink); font-weight: 650; letter-spacing: -.0
 .comment-bubble { background: var(--cc-bg); border-radius: 1rem; padding: .45rem .8rem; display: inline-block; max-width: 100%; overflow-wrap: anywhere; white-space: pre-line; }
 .comment-bubble strong { display: block; font-size: .8rem; color: var(--cc-ink); }
 .comment-time { display: block; font-size: .72rem; color: var(--cc-muted); margin: .1rem 0 0 .8rem; }
+.comment-time form { display: inline; }
+.comment-action { border: 0; padding: 0; background: none; font: inherit; font-weight: 600; color: inherit; }
+.comment-action:hover, .comment-action:focus-visible { color: #dc2626; text-decoration: underline; }
 .feed-comment-form { display: flex; gap: .5rem; align-items: center; }
 .comment-input { flex: 1; position: relative; }
 .comment-input .form-control { border-radius: 999px; background: var(--cc-bg); border-color: transparent; padding-right: 2.6rem; }

@@ -39,6 +39,17 @@ public class MessageService(CondoCareContext db)
         return message;
     }
 
+    // Only the sender may delete (unsend) a message; it disappears for both people.
+    // Returns the deleted message, or null when it does not exist or belongs to someone else.
+    public async Task<Message?> DeleteAsync(int messageId, int userId)
+    {
+        var message = await db.Messages.FirstOrDefaultAsync(m => m.MessageId == messageId && m.SenderId == userId);
+        if (message == null) return null;
+        db.Messages.Remove(message);
+        await db.SaveChangesAsync();
+        return message;
+    }
+
     // Inbox: one row per conversation with the latest message, newest first (FR-3.6).
     public async Task<List<ConversationSummary>> GetConversationsAsync(int userId)
     {

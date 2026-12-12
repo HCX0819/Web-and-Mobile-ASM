@@ -81,4 +81,16 @@ public class MessageController(CondoCareContext db, MessageService messages, IHu
         });
         return RedirectToAction(nameof(Chat), new { id = vm.ReceiverId });
     }
+
+    // Fallback for deleting without SignalR; ChatHub.DeleteMessage does the same in real time.
+    [HttpPost]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var m = await messages.DeleteAsync(id, CurrentUserId);
+        if (m == null) return NotFound();
+        await chatHub.Clients.Users(m.SenderId.ToString(), m.ReceiverId.ToString())
+            .SendAsync("messageDeleted", new { id = m.MessageId, senderId = m.SenderId, receiverId = m.ReceiverId });
+        Success("Message deleted.");
+        return RedirectToAction(nameof(Chat), new { id = m.ReceiverId });
+    }
 }

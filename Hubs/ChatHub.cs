@@ -33,6 +33,19 @@ public class ChatHub(MessageService messages) : Hub
         await Clients.Users(senderId.ToString(), receiverId.ToString()).SendAsync("message", payload);
     }
 
+    // Only the sender can delete a message; both people see it disappear.
+    public async Task DeleteMessage(int messageId)
+    {
+        var message = await messages.DeleteAsync(messageId, Context.User!.GetUserId())
+            ?? throw new HubException("You can only delete your own messages.");
+        await Clients.Users(message.SenderId.ToString(), message.ReceiverId.ToString()).SendAsync("messageDeleted", new
+        {
+            id = message.MessageId,
+            senderId = message.SenderId,
+            receiverId = message.ReceiverId
+        });
+    }
+
     public Task Typing(int receiverId) =>
         Clients.User(receiverId.ToString()).SendAsync("typing", Context.User!.GetUserId());
 }
