@@ -9,13 +9,26 @@ public static class SeedData
 {
     public const string DefaultPassword = "Password123";
 
-    public static void Seed(CondoCareContext db)
+    public static void Seed(CondoCareContext db, IWebHostEnvironment env)
     {
         if (db.Users.Any()) return;
 
         var now = DateTime.Now;
         var today = DateOnly.FromDateTime(now);
         DateTime At(int daysFromToday, int hour, int minute = 0) => today.AddDays(daysFromToday).ToDateTime(new TimeOnly(hour, minute));
+
+        // Sample photos (free Pexels stock photos, see SeedPhotos/credits.csv) are kept in SeedPhotos/,
+        // because wwwroot/uploads is not in git. Each seed copies them into wwwroot/uploads/{folder},
+        // where uploaded photos live. Returns null if a photo is missing, so the record has no photo.
+        string? Photo(string folder, string file)
+        {
+            string source = Path.Combine(env.ContentRootPath, "SeedPhotos", folder, file);
+            if (!File.Exists(source)) return null;
+            string dir = Path.Combine(env.WebRootPath, "uploads", folder);
+            Directory.CreateDirectory(dir);
+            File.Copy(source, Path.Combine(dir, file), overwrite: true);
+            return file;
+        }
 
         // ---------- Units (codes A-01-01 to B-02-04 are listed in the README) ----------
         Unit NewUnit(string block, int floor, string no, string code) => new() { Block = block, Floor = floor, UnitNo = no, RegistrationCode = code };
@@ -98,6 +111,12 @@ public static class SeedData
             OpenTime = new TimeOnly(6, 0), CloseTime = new TimeOnly(23, 0), Fee = 0m, RequiresApproval = false, MaxBookingsPerDay = 1, IsActive = true };
         var karaoke = new Facility { Name = "Karaoke Room", Category = "Recreation", Description = "Closed for renovation.",
             OpenTime = new TimeOnly(10, 0), CloseTime = new TimeOnly(22, 0), Fee = 30m, RequiresApproval = false, MaxBookingsPerDay = 1, IsActive = false };
+        badminton.PhotoFileName = Photo("facilities", "badminton.jpg");
+        bbq.PhotoFileName = Photo("facilities", "bbq.jpg");
+        hall.PhotoFileName = Photo("facilities", "hall.jpg");
+        tennis.PhotoFileName = Photo("facilities", "tennis.jpg");
+        gym.PhotoFileName = Photo("facilities", "gym.jpg");
+        karaoke.PhotoFileName = Photo("facilities", "karaoke.jpg");
         db.Facilities.AddRange(badminton, bbq, hall, tennis, gym, karaoke);
         db.BlockedSlots.AddRange(
             new BlockedSlot { Facility = badminton, Date = today.AddDays(5), StartTime = new TimeOnly(8, 0), EndTime = new TimeOnly(12, 0), Reason = "Floor polishing" },
@@ -204,6 +223,11 @@ public static class SeedData
         var bike = new CommunityPost { Type = "Sell", Title = "Kids bicycle 16 inch", Description = "Blue kids bicycle with training wheels. Suitable for ages 4 to 7.", Price = 120m, Status = "Closed", CreatedAt = now.AddDays(-12), User = ownerA };
         var spam = new CommunityPost { Type = "Sell", Title = "Cheap loans, call now!!!", Description = "Fast approval, no documents needed.", Price = 1m, Status = "Hidden", CreatedAt = now.AddDays(-3), User = tenantA };
         var plants = new CommunityPost { Type = "Giveaway", Title = "Pothos plant cuttings", Description = "Rooted pothos cuttings in small pots. Collect from A-01-02.", Status = "Open", CreatedAt = now.AddDays(-5), User = ownerA2 };
+        table.PhotoFileName = Photo("posts", "study-table.jpg");
+        stroller.PhotoFileName = Photo("posts", "stroller.jpg");
+        drill.PhotoFileName = Photo("posts", "drill.jpg");
+        bike.PhotoFileName = Photo("posts", "bicycle.jpg");
+        plants.PhotoFileName = Photo("posts", "pothos.jpg");
         db.CommunityPosts.AddRange(table, stroller, drill, bike, spam, plants);
         db.CommunityComments.AddRange(
             new CommunityComment { CommunityPost = table, User = tenantA, Text = "Is it still available?", CreatedAt = now.AddDays(-2).AddHours(2) },
@@ -213,23 +237,23 @@ public static class SeedData
             new CommunityComment { CommunityPost = bike, User = ownerC1, Text = "Sold to me, thanks!", CreatedAt = now.AddDays(-10) });
 
         // ---------- Complaints ----------
-        Complaint NewComplaint(User r, string cat, string title, string desc, string status, int daysAgo, User? pic = null, string? remarks = null, int? rating = null, string? feedback = null)
+        Complaint NewComplaint(User r, string cat, string title, string desc, string status, int daysAgo, User? pic = null, string? remarks = null, int? rating = null, string? feedback = null, string? photo = null)
         {
             var c = new Complaint { Resident = r, Category = cat, Title = title, Description = desc, Status = status, CreatedAt = now.AddDays(-daysAgo).AddHours(-rnd.Next(1, 8)),
-                AssignedTo = pic, Remarks = remarks, Rating = rating, Feedback = feedback };
+                AssignedTo = pic, Remarks = remarks, Rating = rating, Feedback = feedback, PhotoFileName = photo == null ? null : Photo("complaints", photo) };
             db.Complaints.Add(c);
             return c;
         }
-        NewComplaint(tenantA, "Plumbing", "Leaking pipe in kitchen", "Water is leaking under the kitchen sink since yesterday. The cabinet floor is wet.", ComplaintStatus.Assigned, 1, tech, "I will check it tomorrow morning.");
-        NewComplaint(ownerB4, "Electrical", "Flickering corridor light", "The corridor light outside B-02-04 has been flickering for a week, it is dark at night.", ComplaintStatus.New, 0);
-        NewComplaint(ownerA2, "Lift", "Lift B stuck at level 3", "Lift B stopped between floors for about 5 minutes this morning. Please check urgently.", ComplaintStatus.InProgress, 2, tech2, "Lift contractor called. Parts arriving tomorrow.");
-        NewComplaint(ownerA, "Cleanliness", "Rubbish not collected", "The rubbish room on level 1 Block A was not cleared over the weekend and smells bad.", ComplaintStatus.Resolved, 4, tech, "Rubbish cleared and the room was washed. Cleaner schedule updated.");
-        NewComplaint(ownerC1, "Pest Control", "Cockroaches near the lobby", "Many cockroaches near the Block C lobby mailbox area in the evening.", ComplaintStatus.Closed, 15, tech2, "Pest control treatment done on all ground-floor areas.", 5, "Very fast response, thank you!");
+        NewComplaint(tenantA, "Plumbing", "Leaking pipe in kitchen", "Water is leaking under the kitchen sink since yesterday. The cabinet floor is wet.", ComplaintStatus.Assigned, 1, tech, "I will check it tomorrow morning.", photo: "leaking-pipe.jpg");
+        NewComplaint(ownerB4, "Electrical", "Flickering corridor light", "The corridor light outside B-02-04 has been flickering for a week, it is dark at night.", ComplaintStatus.New, 0, photo: "corridor-light.jpg");
+        NewComplaint(ownerA2, "Lift", "Lift B stuck at level 3", "Lift B stopped between floors for about 5 minutes this morning. Please check urgently.", ComplaintStatus.InProgress, 2, tech2, "Lift contractor called. Parts arriving tomorrow.", photo: "lift.jpg");
+        NewComplaint(ownerA, "Cleanliness", "Rubbish not collected", "The rubbish room on level 1 Block A was not cleared over the weekend and smells bad.", ComplaintStatus.Resolved, 4, tech, "Rubbish cleared and the room was washed. Cleaner schedule updated.", photo: "rubbish.jpg");
+        NewComplaint(ownerC1, "Pest Control", "Cockroaches near the lobby", "Many cockroaches near the Block C lobby mailbox area in the evening.", ComplaintStatus.Closed, 15, tech2, "Pest control treatment done on all ground-floor areas.", 5, "Very fast response, thank you!", photo: "cockroach.jpg");
         NewComplaint(ownerB, "Noise", "Renovation noise after 6 pm", "Unit above is drilling after 6 pm on weekdays.", ComplaintStatus.Closed, 20, tech, "Reminder sent to the unit owner about renovation hours.", 4, "Better now.");
-        NewComplaint(tenantB4, "Common Area", "Broken bench at the playground", "One of the wooden benches at the playground has a broken plank, kids may get hurt.", ComplaintStatus.Closed, 30, tech2, "Plank replaced.", 3, "Took a while but fixed.");
-        NewComplaint(ownerA21, "Security", "Gate barrier not closing", "The car park barrier at the side entrance stays open.", ComplaintStatus.Rejected, 8, null, "This barrier is managed by the developer. We have forwarded the report to them.");
+        NewComplaint(tenantB4, "Common Area", "Broken bench at the playground", "One of the wooden benches at the playground has a broken plank, kids may get hurt.", ComplaintStatus.Closed, 30, tech2, "Plank replaced.", 3, "Took a while but fixed.", photo: "broken-bench.jpg");
+        NewComplaint(ownerA21, "Security", "Gate barrier not closing", "The car park barrier at the side entrance stays open.", ComplaintStatus.Rejected, 8, null, "This barrier is managed by the developer. We have forwarded the report to them.", photo: "barrier.jpg");
         NewComplaint(ownerA, "Plumbing", "Low water pressure", "Water pressure in the master bathroom is very low.", ComplaintStatus.Closed, 40, tech, "Valve cleaned.", 4, null);
-        NewComplaint(tenantA, "Electrical", "Power socket sparking", "The power socket in the living room sparked when plugging in.", ComplaintStatus.Closed, 50, tech2, "Socket replaced.", 5, "Thank you for the quick fix.");
+        NewComplaint(tenantA, "Electrical", "Power socket sparking", "The power socket in the living room sparked when plugging in.", ComplaintStatus.Closed, 50, tech2, "Socket replaced.", 5, "Thank you for the quick fix.", photo: "socket.jpg");
 
         // ---------- Services ----------
         var aircon = new Service { Name = "Air-Conditioner Cleaning", Description = "Cleaning of one wall-mounted unit, including filter wash and gas check.", Fee = 120m, IsActive = true };

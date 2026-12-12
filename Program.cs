@@ -88,7 +88,7 @@ if (args.Contains("--seed"))
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<CondoCareContext>();
     db.Database.Migrate();
-    SeedData.Seed(db);
+    SeedData.Seed(db, app.Environment);
     Console.WriteLine("Database migrated and seeded.");
     return;
 }

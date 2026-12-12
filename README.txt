@@ -59,6 +59,9 @@ To rebuild the database with the full demo data, see FIRST-TIME SETUP step 4. Wh
   dotnet ef database drop -f         deletes the database (or delete CondoCare.mdf and CondoCare_log.ldf)
   dotnet run -- --seed               applies migrations, adds the sample data, then exits
 The seed uses dates relative to the day it runs, so there are always upcoming and past records.
+It also copies the sample photos in SeedPhotos/ (free Pexels stock photos, credits in
+SeedPhotos/credits.csv) into wwwroot/uploads/ for the facilities, community posts and complaints.
+To change a photo, see the notes at the top of SeedPhotos/fetch-photos.ps1.
 
 After changing an entity class:
   dotnet ef migrations add <ChangeName>
@@ -146,4 +149,4 @@ Microsoft SQL Server Database File > choose CondoCare.mdf.
 BEFORE SUBMITTING
 -----------------
 Delete bin/, obj/, the hidden .vs/ folder, App_Data/Emails/ and any test photos in wwwroot/uploads/,
-then zip the project folder.
+then zip the project folder. Keep SeedPhotos/: the seed copies the sample photos from there.
