@@ -76,7 +76,7 @@ Admin       admin@condocare.test      Management office (property manager)
 Resident    owner.a@condocare.test    Owner of unit A-01-01 (has lot P1-001 and P1-010)
 Resident    tenant.a@condocare.test   Tenant of unit A-01-01
 Resident    owner.b@condocare.test    Owner of unit B-02-03 (rents out lot P1-002)
-Resident            Owner of unit A-01-02 (currently renting P1-002)
+Resident    kumar@condocare.test      Owner of unit A-01-02 (currently renting P1-002)
 Resident    chong@condocare.test      Owner of unit B-02-04
 Resident    farah@condocare.test      Tenant of unit B-02-04
 Resident    david@condocare.test      Owner of unit A-02-01
@@ -95,10 +95,24 @@ Unit registration codes: A-01-01 = A0101-K7Q2, A-01-02 = A0102-M3X8,
 
 EXTERNAL SERVICES (test keys only)
 ----------------------------------
-All keys are in appsettings.json. The submitted project uses test keys only.
-- Email (MailKit): fill in the "Smtp" section (for Gmail: smtp.gmail.com, port 587, an app password).
-  If Smtp:Host is empty, every email (activation, reset, invoices, receipts, e-passes, reminders)
-  is saved as an .eml file in App_Data/Emails instead. Open it in Outlook or a browser to click the links.
+All keys are in appsettings.json, except the SMTP password (see below). The submitted project uses test keys only.
+- Email (MailKit): Smtp:Host in appsettings.json is empty, so every email (activation, reset, approval,
+  invoices, receipts, e-passes, reminders) is saved as an .eml file in App_Data/Emails instead of
+  being sent. Open it in Outlook or a browser to click the links.
+  To send real emails through a Gmail account:
+    1. Turn on 2-Step Verification: https://myaccount.google.com/security
+    2. Create an app password: https://myaccount.google.com/apppasswords
+       (copy the 16 letters without spaces; the normal Gmail password does not work).
+    3. In View > Terminal, run with your own Gmail address and app password:
+         dotnet user-secrets init
+         dotnet user-secrets set "Smtp:Host" "smtp.gmail.com"
+         dotnet user-secrets set "Smtp:User" "coffeeshopadminacc@gmail.com"
+         dotnet user-secrets set "Smtp:Password" "fmturtsagowvztqo"
+dotnet user-secrets set "Smtp:From" "no-reply@condocare.test"
+       User secrets are stored outside the project folder, so the password is never in the zip or Git.
+    4. Restart the app. If sending fails, the error is logged and the email is saved in App_Data/Emails.
+  The seeded @condocare.test accounts cannot receive mail. To see a real email, register with your
+  own address (unit C-01-02, code C0102-L7G2), then try Forgot password with it.
 - reCAPTCHA (AF-1): appsettings.json holds Google's public test keys, which always pass.
   The checkbox appears after the first failed login. Replace with real v2 keys for production.
 
