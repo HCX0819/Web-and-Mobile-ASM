@@ -196,6 +196,7 @@ h1, h2, h3, h4, h5 { color: var(--cc-ink); font-weight: 650; letter-spacing: -.0
 .field-validation-error, .text-danger.field-validation-valid + * { font-size: .8rem; }
 .input-validation-error { border-color: #dc3545; }
 .validation-summary-errors ul { margin-bottom: 0; padding-left: 1.1rem; }
+.validation-summary-valid { display: none; }
 
 /* ---------- Community board views ---------- */
 .view-switch { background: #fff; border: 1px solid var(--cc-line); border-radius: .55rem; padding: 3px; gap: 2px; }

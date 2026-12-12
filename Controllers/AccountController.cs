@@ -16,6 +16,9 @@ public class AccountController(CondoCareContext db, LoginProtectionService prote
 {
     private const string GenericLoginError = "Invalid email or password.";
 
+    // How long "Remember me" keeps a user logged in. Without it, the 2-hour default in Program.cs applies.
+    private static readonly TimeSpan RememberMeDuration = TimeSpan.FromDays(14);
+
     // ---------- Login and logout (FR-1.3, AF-1) ----------
 
     [AllowAnonymous]
@@ -96,7 +99,12 @@ public class AccountController(CondoCareContext db, LoginProtectionService prote
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal,
-            new AuthenticationProperties { IsPersistent = persistent });
+            new AuthenticationProperties
+            {
+                IsPersistent = persistent,
+                // Sliding expiration renews the cookie for this same length while the user is active.
+                ExpiresUtc = persistent ? DateTimeOffset.UtcNow.Add(RememberMeDuration) : null
+            });
     }
 
     [HttpPost]
@@ -279,7 +287,9 @@ public class AccountController(CondoCareContext db, LoginProtectionService prote
         user.Name = vm.Name.Trim();
         user.Phone = string.IsNullOrWhiteSpace(vm.Phone) ? null : vm.Phone.Trim();
         await db.SaveChangesAsync();
-        await SignInAsync(user, false); // refresh the name shown in the header
+        // Sign in again to refresh the name shown in the header, keeping the user's "Remember me" choice.
+        var current = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await SignInAsync(user, current.Properties?.IsPersistent == true);
 
         Success("Your profile has been updated.");
         return RedirectToAction(nameof(Profile));
