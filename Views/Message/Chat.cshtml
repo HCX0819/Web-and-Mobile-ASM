@@ -15,12 +15,15 @@
     </div>
     <div class="chat-wrap">
         <div class="chat-body" id="chatBody">
+            <div class="empty-state" id="emptyChat" hidden="@(Model.Messages.Count > 0)"><i class="bi bi-chat-heart"></i>Say hello to start the conversation.</div>
             @foreach (var m in Model.Messages)
             {
-                <div class="bubble @(m.SenderId == me ? "me" : "them")">@m.Body<span class="time">@m.SentAt.ToString("dd MMM yyyy, h:mm tt")</span></div>
+                @* Kept on one line: the bubble uses pre-wrap, so any whitespace here would show. *@
+                <div class="bubble @(m.SenderId == me ? "me" : "them")" data-id="@m.MessageId">@m.Body<span class="time">@m.SentAt.ToString("dd MMM yyyy, h:mm tt")</span>@if (m.SenderId == me) {<form asp-action="Delete" asp-route-id="@m.MessageId" method="post" class="msg-delete"><button class="btn-msg-delete" title="Delete message" aria-label="Delete message"><i class="bi bi-trash"></i></button></form>}</div>
             }
-            @if (Model.Messages.Count == 0) { <div class="empty-state" id="emptyChat"><i class="bi bi-chat-heart"></i>Say hello to start the conversation.</div> }
         </div>
+        @* Delete button for messages that arrive through SignalR; the script sets the form's message id. *@
+        <template id="deleteTpl"><form asp-action="Delete" method="post" class="msg-delete"><button class="btn-msg-delete" title="Delete message" aria-label="Delete message"><i class="bi bi-trash"></i></button></form></template>
         <div class="typing" id="typing"></div>
         @if (canSend)
         {
@@ -44,16 +47,29 @@
             const scroll = () => body.scrollTop = body.scrollHeight;
             scroll();
 
+            const deleteTpl = document.getElementById('deleteTpl');
+
             function addBubble(m) {
-                $('#emptyChat').remove();
+                $('#emptyChat').prop('hidden', true);
                 const div = document.createElement('div');
                 div.className = 'bubble ' + (m.senderId === me ? 'me' : 'them');
+                div.dataset.id = m.id;
                 div.textContent = m.body; // encoded output, never innerHTML
                 const t = document.createElement('span');
                 t.className = 'time'; t.textContent = m.sentAt;
                 div.appendChild(t);
+                if (m.senderId === me) {
+                    const del = deleteTpl.content.firstElementChild.cloneNode(true);
+                    del.action = del.getAttribute('action') + '/' + m.id;
+                    div.appendChild(del);
+                }
                 body.appendChild(div);
                 scroll();
+            }
+
+            function removeBubble(id) {
+                $(body).find('.bubble[data-id="' + id + '"]').remove();
+                if (!body.querySelector('.bubble')) $('#emptyChat').prop('hidden', false);
             }
 
             const conn = new signalR.HubConnectionBuilder().withUrl('/hubs/chat').withAutomaticReconnect().build();
@@ -64,6 +80,7 @@
                     if (m.senderId === other) $('#typing').text('');
                 }
             });
+            conn.on('messageDeleted', d => removeBubble(d.id));
             conn.on('typing', from => {
                 if (from !== other) return;
                 $('#typing').text(@Json.Serialize(Model.Other.Name) + ' is typing...');
@@ -87,6 +104,16 @@
                     if (Date.now() - last > 1500) { last = Date.now(); conn.invoke('Typing', other).catch(() => { }); }
                 });
             }).catch(() => { /* fallback: the form posts normally */ });
+
+            // Delete your own message: through SignalR when connected, otherwise the form posts normally.
+            $(document).on('submit', 'form.msg-delete', function (e) {
+                if (!confirm('Delete this message? It will be removed for both of you.')) { e.preventDefault(); return; }
+                if (conn.state !== signalR.HubConnectionState.Connected) return;
+                e.preventDefault();
+                const id = +$(this).closest('.bubble').data('id');
+                conn.invoke('DeleteMessage', id)
+                    .catch(err => window.showToast('Message not deleted', (err.message || '').replace(/^.*HubException: /, '')));
+            });
 
             input.on('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.trigger('submit'); } });
         })();

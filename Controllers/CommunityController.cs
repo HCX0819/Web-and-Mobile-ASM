@@ -166,15 +166,18 @@ public class CommunityController(CondoCareContext db, UploadService uploads) : B
     }
 
     // The admin deletes any comment; residents delete their own.
+    // returnUrl is set when deleting from the feed, so the resident goes back to that post in the feed.
     [HttpPost]
-    public async Task<IActionResult> DeleteComment(int id)
+    public async Task<IActionResult> DeleteComment(int id, string? returnUrl)
     {
         var c = await db.CommunityComments.FirstOrDefaultAsync(x => x.CommunityCommentId == id && (User.IsInRole(Roles.Admin) || x.UserId == CurrentUserId));
         if (c == null) return NotFound();
         db.CommunityComments.Remove(c);
         await db.SaveChangesAsync();
         Success("Comment deleted.");
-        return Redirect(Url.Action(nameof(Details), new { id = c.CommunityPostId }) + "#comments");
+        return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? Redirect(returnUrl + "#post-" + c.CommunityPostId)
+            : Redirect(Url.Action(nameof(Details), new { id = c.CommunityPostId }) + "#comments");
     }
 
     // ---------- Moderation (FR-6.5) ----------

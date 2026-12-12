@@ -108,7 +108,17 @@
                         <span class="avatar @Tone(c.UserId)">@c.User.Name[0]</span>
                         <div class="min-w-0">
                             <div class="comment-bubble"><strong>@c.User.Name</strong><span>@c.Text</span></div>
-                            <small class="comment-time" title="@c.CreatedAt.ToString("dd MMM yyyy, h:mm tt")">@Ago(c.CreatedAt)</small>
+                            <small class="comment-time">
+                                <span title="@c.CreatedAt.ToString("dd MMM yyyy, h:mm tt")">@Ago(c.CreatedAt)</span>
+                                @if (c.UserId == me)
+                                {
+                                    <text>&middot;</text>
+                                    <form asp-action="DeleteComment" asp-route-id="@c.CommunityCommentId" method="post" data-confirm="Delete this comment?">
+                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button class="comment-action">Delete</button>
+                                    </form>
+                                }
+                            </small>
                         </div>
                     </div>
                 }

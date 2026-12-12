@@ -50,9 +50,11 @@
             const q = this.value.toLowerCase();
             $('#contacts a').each(function () { $(this).toggleClass('d-none', !$(this).data('text').includes(q)); });
         });
-        // New messages refresh the inbox so the latest conversation moves to the top.
+        // New or deleted messages refresh the inbox so the order and previews stay current.
         const conn = new signalR.HubConnectionBuilder().withUrl('/hubs/chat').withAutomaticReconnect().build();
-        conn.on('message', () => $('#convList').load(location.pathname + ' #convList > *'));
+        const refresh = () => $('#convList').load(location.pathname + ' #convList > *');
+        conn.on('message', refresh);
+        conn.on('messageDeleted', refresh);
         conn.start();
     </script>
 }
